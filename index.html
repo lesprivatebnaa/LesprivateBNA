@@ -3103,8 +3103,8 @@
       total += c.totalHonor;
       if(!namaTentor) namaTentor = c.tentorNama;
       const cd = catatanRowData(a);
-      const mainRow = `<tr><td style="padding:6px 4px;">${esc(c.childLabelText)}</td><td class="num" style="padding:6px 4px;text-align:right;">${c.jumlahNormal}x</td></tr>`;
-      const catatanRow = cd ? `<tr class="catatan-row"><td style="padding:6px 4px;">${esc(c.childLabelText)} <span class="catatan-label">Catatan</span></td><td class="num" style="padding:6px 4px;text-align:right;">${cd.count}x</td></tr>` : '';
+      const mainRow = `<tr><td style="padding:6px 4px;">${esc(c.childLabelText)}</td><td class="num" style="padding:6px 4px;text-align:right;">${c.jumlahNormal}x</td><td class="num" style="padding:6px 4px;text-align:right;">${rupiah(c.honorTentor)}</td><td class="num" style="padding:6px 4px;text-align:right;font-weight:600;">${rupiah(c.totalHonor-(cd?cd.totalHonor:0))}</td></tr>`;
+      const catatanRow = cd ? `<tr class="catatan-row"><td style="padding:6px 4px;">${esc(c.childLabelText)} <span class="catatan-label">Catatan</span></td><td class="num" style="padding:6px 4px;text-align:right;">${cd.count}x</td><td class="num" style="padding:6px 4px;text-align:right;">${moneyOrBelum(cd.honorRate,cd.belum)}</td><td class="num" style="padding:6px 4px;text-align:right;font-weight:600;">${moneyOrBelum(cd.totalHonor,cd.belum)}</td></tr>` : '';
       return mainRow + catatanRow;
     }).join('');
     if(!namaTentor){ const t = tentorById(tid); namaTentor = t?t.nama:''; }
@@ -3115,9 +3115,9 @@
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
         <thead><tr style="border-bottom:2px solid var(--blue-100);">
-          <th style="text-align:left;padding:6px 4px;">Siswa</th><th style="text-align:right;padding:6px 4px;">Pertemuan</th>
+          <th style="text-align:left;padding:6px 4px;">Siswa</th><th style="text-align:right;padding:6px 4px;">Pertemuan</th><th style="text-align:right;padding:6px 4px;">Honor/Pertemuan</th><th style="text-align:right;padding:6px 4px;">Total</th>
         </tr></thead>
-        <tbody>${rows || `<tr><td colspan="2" style="padding:14px 4px;color:var(--ink-soft);">Belum ada data pertemuan bulan ini.</td></tr>`}</tbody>
+        <tbody>${rows || `<tr><td colspan="4" style="padding:14px 4px;color:var(--ink-soft);">Belum ada data pertemuan bulan ini.</td></tr>`}</tbody>
       </table>
       <div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--blue-500);padding-top:12px;">
         <div style="font-weight:700;">Total Honor Diterima</div>
