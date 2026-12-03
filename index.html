@@ -3622,17 +3622,29 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
         <p style="color:var(--ink-soft); margin:8px 0 14px;">Total honor untuk tiap tentor pada ${monthLabel(currentMonth)}. Setiap tentor punya slip terpisah yang bisa dicetak atau disimpan sebagai PDF, atau cetak rekap gabungan semua tentor sekaligus lewat tombol di atas (berisi nama tentor, nama anak, jumlah pertemuan, dan total gaji).</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchHonor','Cari kode atau nama tentor…', filters.honor)}</div>
-        <div class="group-list-scroll10"><div id="honorList"></div></div>
+        <h3 style="margin:4px 0 10px; color:var(--danger);">Belum Bayar</h3>
+        <div class="group-list-scroll10"><div id="honorUnpaid"></div></div>
+        <div class="divider"></div>
+        <h3 style="margin:4px 0 10px; color:var(--success);">Sudah Bayar</h3>
+        <div class="group-list-scroll10"><div id="honorPaid"></div></div>
       </div>
     `));
     bindMonthPicker();
     bindLiveSearch('searchHonor','honor');
 
-    const container = document.getElementById('honorList');
+    const containerUnpaid = document.getElementById('honorUnpaid');
+    const containerPaid = document.getElementById('honorPaid');
+
     if(tentorIds.length===0){
-      container.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
+      containerUnpaid.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
+      containerPaid.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
       return;
     }
+
+    const unpaidIds = tentorIds.filter(tid=>!honorPayments[tid]);
+    const paidIds = tentorIds.filter(tid=>!!honorPayments[tid]);
+    if(unpaidIds.length===0) containerUnpaid.appendChild(el(`<div class="empty"><h3>Tidak ada honor yang belum dibayar</h3></div>`));
+    if(paidIds.length===0) containerPaid.appendChild(el(`<div class="empty"><h3>Belum ada yang sudah dibayar</h3></div>`));
 
     function buildTentorCard(tid){
       const list = groups[tid];
@@ -3646,6 +3658,7 @@
       }).join('');
       const disp = tentorGroupDisplay(tid);
       const isOpen = expandedTentors.has(tid);
+      const paid = !!honorPayments[tid];
       return el(`
         <div class="group-card">
           <div class="group-head">
@@ -3653,6 +3666,10 @@
               <span class="toggle-arrow">${isOpen?'▼':'▶'}</span>${esc(disp.nama)} <span class="kode-tag">${esc(disp.kode)}</span>
             </span>
             <div class="right">
+              <label class="pay-toggle ${paid?'paid':'unpaid'}">
+                <input type="checkbox" class="honor-pay-checkbox" data-id="${tid}" ${paid?'checked':''}>
+                <span>${paid?'Sudah Bayar':'Belum Bayar'}</span>
+              </label>
               <span class="total">${rupiah(total)}</span>
               <button class="btn secondary small print-tentor" data-id="${tid}">Cetak Invoice</button>
             </div>
@@ -3669,7 +3686,8 @@
       `);
     }
 
-    tentorIds.forEach(tid=> container.appendChild(buildTentorCard(tid)));
+    unpaidIds.forEach(tid=> containerUnpaid.appendChild(buildTentorCard(tid)));
+    paidIds.forEach(tid=> containerPaid.appendChild(buildTentorCard(tid)));
 
     const dlHonorJpgBtn = document.getElementById('downloadHonorRekapJpg');
     if(dlHonorJpgBtn) dlHonorJpgBtn.addEventListener('click', async ()=>{
@@ -3692,6 +3710,14 @@
         // Buka/tutup di tempat saja — tanpa menggambar ulang halaman.
         elm.closest('.group-card').querySelector('.group-body').style.display = open ? '' : 'none';
         elm.querySelector('.toggle-arrow').textContent = open ? '▼' : '▶';
+      });
+    });
+    view.querySelectorAll('.honor-pay-checkbox').forEach(cb=>{
+      cb.addEventListener('click', (e)=> e.stopPropagation());
+      cb.addEventListener('change', ()=>{
+        honorPayments[cb.dataset.id] = cb.checked;
+        saveHonorPayments();
+        render();
       });
     });
   }
