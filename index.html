@@ -423,16 +423,9 @@
   .install-btn{display:none;}
 
   /* Di browser HP: tampilan web seperti biasa + tombol "Pasang Aplikasi". */
-  @media (max-width:640px) and (display-mode: browser){
-    .brand .stamp{order:3; margin-left:0;}
-    #view table thead{display:none;}
-    #view table tbody tr{display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; padding:10px 4px; border-bottom:1px solid var(--line);}
-    #view table tbody td{border:none; padding:2px 4px;}
-    .install-btn{display:inline-block;}
-  }
-
-  /* Tampilan APLIKASI: hanya saat dibuka dari ikon yang sudah dipasang di HP. */
-  @media (max-width:640px) and (display-mode: standalone), (max-width:640px) and (display-mode: fullscreen), (max-width:640px) and (display-mode: minimal-ui){
+  /* Tampilan HP (browser maupun ikon terpasang). */
+  @media (max-width:640px){
+    .install-btn{display:none !important;}
     body{font-size:14.5px; padding-bottom:calc(76px + env(safe-area-inset-bottom));}
     /* Header ringkas & menempel di atas */
     header.app-header{
@@ -561,6 +554,44 @@
     #invoiceOverlay .invoice-sheet table{font-size:12px;}
     #loginOverlay .login-card{padding:26px 20px 22px;}
   }
+
+  /* ========== TAMPILAN BARU ========== */
+  :root{--bg:#f4f5fa; --ink:#141a33; --ink-soft:#5d6784; --blue-50:#ecebff; --blue-100:#dedcff; --blue-300:#b9b8fb; --blue-500:#5b5ef5; --blue-600:#4a4de0; --blue-700:#3f3cc9;
+    --line:#e5e7f0; --radius:16px; --grad-primary:linear-gradient(135deg,#5b5ef5,#5b5ef5);}
+  body{background:var(--bg);}
+  .brand h1{background:none; color:var(--ink); -webkit-text-fill-color:currentColor;}
+  .card{box-shadow:none;}
+  .btn{box-shadow:none;} .btn:hover{box-shadow:none;}
+  nav.tabs button.active{box-shadow:none;}
+  .welcome-card{background:linear-gradient(120deg,#5b5ef5,#7c5cf0 55%,#3fa6ff); border:0; color:#fff;}
+  .welcome-card h2, .welcome-card p{color:#fff;}
+  #pageTitle{display:none;}
+  .bd-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0;}
+  .bd-box{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px;}
+  .bd-box span{display:block; font-size:12px; color:var(--ink-soft);}
+  .bd-box b{display:block; font-family:'Poppins',sans-serif; font-size:24px; line-height:1.3; word-break:break-word;}
+  .bd-box.uang b{font-size:18px;}
+  .bd-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-top:12px;}
+  .bd-card h3{font-size:15px; margin:10px 0 4px;}
+  .bd-item{display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 0; text-align:left; font:inherit; color:var(--ink); cursor:pointer;}
+  .bd-item:last-child{border-bottom:0;}
+  .bd-item i{flex:none; width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:19px; background:var(--blue-50);}
+  .bd-item small{display:block; color:var(--ink-soft); font-size:12.5px;}
+  .bd-item em{margin-left:auto; font-style:normal; color:var(--ink-soft); font-size:20px;}
+  @media (max-width:640px){
+    .bd-grid{grid-template-columns:1fr 1fr; gap:8px;}
+    header.app-header{background:#1a1740; border-bottom:0; backdrop-filter:none; -webkit-backdrop-filter:none; max-width:none;}
+    .brand h1{display:none;}
+    #pageTitle{display:block; color:#fff; font-family:'Poppins',sans-serif; font-weight:700; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    header .brand .stamp{background:transparent !important; border:0 !important; padding:0; color:#c9c6f2 !important;}
+    header #ownerToggleBtn, header #logoutBtn{background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); color:#fff;}
+    .card{background:transparent; border:0; padding:0;}
+    #view .group-card, #view .form-grid{background:#fff;}
+    #view .form-grid{border:1px solid var(--line); border-radius:14px; padding:14px;}
+    .btn{min-height:44px;} .btn.small{min-height:38px;}
+    .bottom-nav{box-shadow:none;}
+    .bottom-nav button{font-size:10px; padding-left:0; padding-right:0;}
+  }
 </style>
 </head>
 <body>
@@ -569,7 +600,7 @@
   <div class="brand">
     <img class="logo" id="brandLogo" src="" alt="Logo Les Private BNA">
     <div class="titles">
-      <h1>Les Private Banda Aceh</h1>
+      <h1>Les Private Banda Aceh</h1><div id="pageTitle">Beranda</div>
       <span class="tagline">Catat tentor, orang tua, dan sesi — honor &amp; invoice terhitung otomatis, tersimpan di laptop ini, bisa dipakai offline</span>
     </div>
     <span class="stamp" id="saveStamp">siap</span>
@@ -581,7 +612,8 @@
 </header>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="rekap" class="active">Rekap Bulanan</button>
+  <button data-tab="beranda" class="active">Beranda</button>
+  <button data-tab="rekap">Rekap Bulanan</button>
   <button data-tab="absensi">Log Absensi</button>
   <button data-tab="tentor">Tentor</button>
   <button data-tab="keluarga">Orang Tua</button>
@@ -598,6 +630,7 @@
 </main>
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Menu utama">
+  <button data-tab="beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Beranda</span></button>
   <button data-tab="rekap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg><span>Rekap</span></button>
   <button data-tab="absensi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg><span>Absen</span></button>
   <button data-tab="honor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg><span>Honor</span></button>
@@ -951,7 +984,7 @@
   let absenLoadFailed = false; // true kalau daftar absen bulan ini gagal dimuat -> edit jumlah pertemuan diblokir
   let availableMonths = [];
   let currentMonth = currentMonthStr();
-  let activeTab = 'rekap';
+  let activeTab = 'beranda';
   let loaded = false;
   let editingAssignmentId = null;
   let openHistoryIds = new Set(); // id kelas yang panel "Riwayat status"-nya sedang terbuka
@@ -1913,7 +1946,9 @@
   });
   function renderTab(view){
     if(!loaded){ view.appendChild(el('<div class="app-loading"><div class="spinner"></div><div>Memuat data…</div><div class="sk"></div><div class="sk"></div><div class="sk short"></div></div>')); return; }
-    if(activeTab==='rekap') renderRekap(view);
+    document.getElementById('pageTitle').textContent = (document.querySelector('#tabs button[data-tab="'+activeTab+'"]')||{}).textContent || '';
+    if(activeTab==='beranda') renderBeranda(view);
+    else if(activeTab==='rekap') renderRekap(view);
     else if(activeTab==='absensi') renderAbsensi(view);
     else if(activeTab==='tentor') renderTentor(view);
     else if(activeTab==='keluarga') renderKeluarga(view);
@@ -1926,6 +1961,7 @@
   }
 
   function monthPickerHtml(){
+    if(activeTab!=='beranda') return `<div class="row" style="margin-bottom:10px;color:var(--ink-soft);font-size:13px;">${isMonthLocked(currentMonth)?'🔒':'📅'} <b>${monthLabel(currentMonth)}</b> · ganti bulan di Beranda</div>`;
     return `<div class="row" style="margin-bottom:10px;">
       <div>
         <label class="field-label">Bulan</label>
@@ -2010,6 +2046,65 @@
     });
   }
 
+  // ---------- BERANDA ----------
+  let bdKeluhan = null, bdKeluhanBulan = '';
+  function renderBeranda(view){
+    const aktif = assignments.filter(a=>isActiveInMonth(a, currentMonth));
+    const rows = aktif.map(a=>({a, c:calcRow(a)}));
+    const nTentor = new Set(aktif.map(a=>a.tentorId)).size;
+    const nAnak = new Set(aktif.map(childKey)).size;
+    const nBaru = hitungAnakBaru(currentMonth, assignments).baru.length;
+    const rumah = [...new Set(aktif.map(a=>a.familyId))];
+    const belum = rumah.filter(f=>!payments[f]).length;
+    const tanpaWa = rumah.filter(f=>!familyWa(f)).length;
+    if(calonState==='idle') loadCalon().then(()=>{ if(activeTab==='beranda') render(); });
+    const calonBaru = calonState==='ready' ? calonList.filter(c=>(c.status||'baru')==='baru').length : 0;
+    const d = initFirebase();
+    if(d && bdKeluhanBulan!==currentMonth){
+      const m = bdKeluhanBulan = currentMonth; bdKeluhan = null;
+      d.collection('nilai').where('bulan','==',m).get().then(sn=>{
+        if(bdKeluhanBulan!==m) return;
+        bdKeluhan = sn.docs.filter(x=>x.data().bintang<=2).length;
+        if(activeTab==='beranda') render();
+      }).catch(()=>{});
+    }
+    const jam = new Date().getHours();
+    const sapaan = jam<11 ? 'Selamat pagi' : jam<15 ? 'Selamat siang' : jam<19 ? 'Selamat sore' : 'Selamat malam';
+    const jumlah = k => rows.reduce((s,r)=>s+r.c[k],0);
+    const item = (tab, ikon, judul, ket) => `<button class="bd-item" data-ke="${tab}"><i>${ikon}</i><span><b>${judul}</b><small>${ket}</small></span><em>›</em></button>`;
+    const tugas = (bdKeluhan ? item('penilaian','💬',bdKeluhan+' penilaian rendah','Bintang 1–2 dari orang tua') : '')
+      + (belum ? item('tagihan','🧾',belum+' invoice belum dibayar',monthLabel(currentMonth)) : '')
+      + (calonBaru ? item('calon','👤',calonBaru+' calon tentor baru','Menunggu seleksi') : '')
+      + (tanpaWa ? item('keluarga','📱',tanpaWa+' orang tua belum ada No. WA','Perlu diisi untuk kirim form') : '');
+    view.appendChild(el(`
+      <div>
+        <div class="welcome-card"><div class="welcome-text"><h2>${sapaan}, Admin 👋</h2><p>${nTentor} tentor aktif mengajar ${nAnak} anak di ${monthLabel(currentMonth)}.</p></div></div>
+        ${monthPickerHtml()}
+        <div class="bd-grid">
+          <div class="bd-box"><span>Murid aktif</span><b>${nAnak}</b></div>
+          <div class="bd-box"><span>Tentor aktif</span><b>${nTentor}</b></div>
+          <div class="bd-box"><span>Murid baru</span><b>${nBaru}</b></div>
+          <div class="bd-box"><span>Alamat</span><b>${rumah.length}</b></div>
+        </div>
+        ${isOwner() ? `<div class="bd-grid">
+          <div class="bd-box uang"><span>Total biaya les</span><b>${rupiah(jumlah('totalBiaya'))}</b></div>
+          <div class="bd-box uang"><span>Total honor tentor</span><b>${rupiah(jumlah('totalHonor'))}</b></div>
+          <div class="bd-box uang"><span>Total fee</span><b>${rupiah(jumlah('totalFee'))}</b></div>
+        </div>` : ''}
+        <div class="bd-card"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
+        <div class="bd-card"><h3>Menu cepat</h3>
+          ${item('keluarga','🏠','Orang Tua','Alamat, No. WA, kirim form')}
+          ${item('tentor','🧑‍🏫','Tentor','Daftar tentor & link absen')}
+          ${item('kelas','🎓','Siswa & Kelas','Tentor, siswa, tarif')}
+          ${item('penilaian','⭐','Penilaian','Dari orang tua')}
+          ${item('cadangan','☁️','Cadangan','Unduh & salinan harian')}
+        </div>
+      </div>
+    `));
+    bindMonthPicker();
+    view.querySelectorAll('[data-ke]').forEach(b=>b.addEventListener('click', ()=>setActiveTab(b.dataset.ke)));
+  }
+
   // ---------- REKAP BULANAN ----------
   function renderRekap(view){
     const q = filters.kelas.trim().toLowerCase();
@@ -2038,13 +2133,6 @@
 
     view.appendChild(el(`
       <div>
-        <div class="welcome-card">
-          <div class="welcome-text">
-            <h2>${sapaan}${adminLabel?', '+esc(adminLabel):''}! 👋</h2>
-            <p>Semua tentor, orang tua, dan anak tercatat rapi di sini. Yuk cek rekap bulan ini — ${activeTentorCount} tentor aktif sedang mengajar ${activeChildCount} anak bulan ${monthLabel(currentMonth)}.</p>
-          </div>
-          <div class="welcome-illust">${KIDS_ILLUST_SVG}</div>
-        </div>
         <div class="row between toolbar">
           <h2>Rekap Bulanan</h2>
           <div class="row" style="gap:8px;">
@@ -3534,29 +3622,17 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
         <p style="color:var(--ink-soft); margin:8px 0 14px;">Total honor untuk tiap tentor pada ${monthLabel(currentMonth)}. Setiap tentor punya slip terpisah yang bisa dicetak atau disimpan sebagai PDF, atau cetak rekap gabungan semua tentor sekaligus lewat tombol di atas (berisi nama tentor, nama anak, jumlah pertemuan, dan total gaji).</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchHonor','Cari kode atau nama tentor…', filters.honor)}</div>
-        <h3 style="margin:4px 0 10px; color:var(--danger);">Belum Bayar</h3>
-        <div class="group-list-scroll10"><div id="honorUnpaid"></div></div>
-        <div class="divider"></div>
-        <h3 style="margin:4px 0 10px; color:var(--success);">Sudah Bayar</h3>
-        <div class="group-list-scroll10"><div id="honorPaid"></div></div>
+        <div class="group-list-scroll10"><div id="honorList"></div></div>
       </div>
     `));
     bindMonthPicker();
     bindLiveSearch('searchHonor','honor');
 
-    const containerUnpaid = document.getElementById('honorUnpaid');
-    const containerPaid = document.getElementById('honorPaid');
-
+    const container = document.getElementById('honorList');
     if(tentorIds.length===0){
-      containerUnpaid.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
-      containerPaid.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
+      container.appendChild(el(`<div class="empty"><h3>Tidak ditemukan</h3></div>`));
       return;
     }
-
-    const unpaidIds = tentorIds.filter(tid=>!honorPayments[tid]);
-    const paidIds = tentorIds.filter(tid=>!!honorPayments[tid]);
-    if(unpaidIds.length===0) containerUnpaid.appendChild(el(`<div class="empty"><h3>Tidak ada honor yang belum dibayar</h3></div>`));
-    if(paidIds.length===0) containerPaid.appendChild(el(`<div class="empty"><h3>Belum ada yang sudah dibayar</h3></div>`));
 
     function buildTentorCard(tid){
       const list = groups[tid];
@@ -3570,7 +3646,6 @@
       }).join('');
       const disp = tentorGroupDisplay(tid);
       const isOpen = expandedTentors.has(tid);
-      const paid = !!honorPayments[tid];
       return el(`
         <div class="group-card">
           <div class="group-head">
@@ -3578,10 +3653,6 @@
               <span class="toggle-arrow">${isOpen?'▼':'▶'}</span>${esc(disp.nama)} <span class="kode-tag">${esc(disp.kode)}</span>
             </span>
             <div class="right">
-              <label class="pay-toggle ${paid?'paid':'unpaid'}">
-                <input type="checkbox" class="honor-pay-checkbox" data-id="${tid}" ${paid?'checked':''}>
-                <span>${paid?'Sudah Bayar':'Belum Bayar'}</span>
-              </label>
               <span class="total">${rupiah(total)}</span>
               <button class="btn secondary small print-tentor" data-id="${tid}">Cetak Invoice</button>
             </div>
@@ -3598,8 +3669,7 @@
       `);
     }
 
-    unpaidIds.forEach(tid=> containerUnpaid.appendChild(buildTentorCard(tid)));
-    paidIds.forEach(tid=> containerPaid.appendChild(buildTentorCard(tid)));
+    tentorIds.forEach(tid=> container.appendChild(buildTentorCard(tid)));
 
     const dlHonorJpgBtn = document.getElementById('downloadHonorRekapJpg');
     if(dlHonorJpgBtn) dlHonorJpgBtn.addEventListener('click', async ()=>{
@@ -3622,14 +3692,6 @@
         // Buka/tutup di tempat saja — tanpa menggambar ulang halaman.
         elm.closest('.group-card').querySelector('.group-body').style.display = open ? '' : 'none';
         elm.querySelector('.toggle-arrow').textContent = open ? '▼' : '▶';
-      });
-    });
-    view.querySelectorAll('.honor-pay-checkbox').forEach(cb=>{
-      cb.addEventListener('click', (e)=> e.stopPropagation());
-      cb.addEventListener('change', ()=>{
-        honorPayments[cb.dataset.id] = cb.checked;
-        saveHonorPayments();
-        render();
       });
     });
   }
@@ -3753,10 +3815,10 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
         <p style="color:var(--ink-soft); margin:8px 0 14px;">Total biaya les untuk ${monthLabel(currentMonth)}, digabung per keluarga — jika satu rumah punya 2–3 anak, semuanya masuk ke satu invoice yang sama.</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchTagihan','Cari kode, alamat, nama anak, atau nama tentor…', filters.tagihan)}</div>
-        <h3 style="margin:4px 0 10px; color:var(--danger); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Belum Bayar</span><span class="num" id="tagihanUnpaidTotal" style="font-size:15px;">Rp0</span></h3>
+        <h3 style="margin:4px 0 10px; color:var(--danger); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Belum Bayar</span><span class="num" id="tagihanUnpaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
         <div class="group-list-scroll10"><div id="tagihanUnpaid"></div></div>
         <div class="divider"></div>
-        <h3 style="margin:4px 0 10px; color:var(--success); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Sudah Bayar</span><span class="num" id="tagihanPaidTotal" style="font-size:15px;">Rp0</span></h3>
+        <h3 style="margin:4px 0 10px; color:var(--success); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Sudah Bayar</span><span class="num" id="tagihanPaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
         <div class="group-list-scroll10"><div id="tagihanPaid"></div></div>
       </div>
     `));
