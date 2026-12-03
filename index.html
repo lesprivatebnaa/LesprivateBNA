@@ -2174,7 +2174,7 @@
   }
 
   // ---------- BERANDA ----------
-  let bdKeluhan = null, bdKeluhanBulan = '';
+  let bdKeluhan = null, bdBaru = 0, bdKeluhanBulan = '';
   function renderBeranda(view){
     const aktif = assignments.filter(a=>isActiveInMonth(a, currentMonth));
     const rows = aktif.map(a=>({a, c:calcRow(a)}));
@@ -2191,7 +2191,8 @@
       const m = bdKeluhanBulan = currentMonth; bdKeluhan = null;
       d.collection('nilai').where('bulan','==',m).get().then(sn=>{
         if(bdKeluhanBulan!==m) return;
-        bdKeluhan = sn.docs.filter(x=>x.data().bintang<=2).length;
+        bdKeluhan = sn.docs.filter(x=>x.data().bintang<=2 && !x.data().dibaca).length;
+        bdBaru = sn.docs.filter(x=>x.data().bintang>2 && !x.data().dibaca).length;
         if(activeTab==='beranda') render();
       }).catch(()=>{});
     }
@@ -2200,6 +2201,7 @@
     const jumlah = k => rows.reduce((s,r)=>s+r.c[k],0);
     const item = (tab, ikon, judul, ket) => `<button class="bd-item" data-ke="${tab}"><i>${ikon}</i><span><b>${judul}</b><small>${ket}</small></span><em>›</em></button>`;
     const tugas = (bdKeluhan ? item('penilaian','💬',bdKeluhan+' penilaian rendah','Bintang 1–2 dari orang tua') : '')
+      + (bdKeluhan!==null && bdBaru ? item('penilaian','⭐',bdBaru+' penilaian baru','Belum dibaca') : '')
       + (belum ? item('tagihan','🧾',belum+' invoice belum dibayar',monthLabel(currentMonth)) : '')
       + (calonBaru ? item('calon','👤',calonBaru+' calon tentor baru','Menunggu seleksi') : '')
       + (tanpaWa ? item('keluarga','📱',tanpaWa+' orang tua belum ada No. WA','Perlu diisi untuk kirim form') : '');
@@ -2970,20 +2972,45 @@
     if(nilaiData===null){ isi.appendChild(el('<div class="empty"><h3>Memuat…</h3></div>')); return; }
     if(nilaiGagal){ isi.appendChild(el('<div class="empty"><h3>Gagal memuat</h3><p>Cek koneksi dan aturan Firebase.</p></div>')); return; }
     if(!nilaiData.length){ isi.appendChild(el('<div class="empty"><h3>Belum ada penilaian bulan ini</h3></div>')); return; }
-    const grup = {};
-    nilaiData.forEach(n=>{ (grup[n.tentorId] = grup[n.tentorId] || []).push(n); });
     const rata = (l)=>l.reduce((s,n)=>s+n.bintang,0)/l.length;
-    Object.keys(grup).sort((a,b)=>rata(grup[a])-rata(grup[b])).forEach(tid=>{
-      const l = grup[tid];
-      isi.appendChild(el(`<div style="border:1px solid #e5e7f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;color:#141a33;">
-        <b>${esc(tentorName(tid))}</b> · ★ ${rata(l).toFixed(1).replace('.',',')} · ${l.length} penilaian
-        ${l.map(n=>`<div style="border-top:1px solid #eef0f6;margin-top:10px;padding-top:10px;font-size:13px;">
-          <b>${esc(familyName(n.familyId))}</b> · ${'★'.repeat(n.bintang)}
-          <div>${n.jawab.map((j,i)=>esc(['Tepat waktu','Semangat','Anak paham','Sopan'][i])+' '+NILAI_WAJAH[j][0]).join(' · ')}</div>
-          ${n.cerita ? `<div style="margin-top:4px;white-space:pre-wrap;">${esc(n.cerita)}</div>` : ''}
-        </div>`).join('')}
-      </div>`));
-    });
+    const rataTentor = {};
+    nilaiData.forEach(n=>{ (rataTentor[n.tentorId] = rataTentor[n.tentorId] || []).push(n); });
+    // Yang baru masuk dipisah dari yang sudah dibaca. Tidak ada yang dihapus.
+    function bagian(judul, daftar, baru){
+      isi.appendChild(el(`<h3 style="margin:14px 0 10px;color:${baru?'var(--blue-700)':'var(--ink-soft)'};">${judul} (${daftar.length})</h3>`));
+      if(!daftar.length){ isi.appendChild(el(`<p style="color:var(--ink-soft)">${baru?'Tidak ada penilaian baru':'Belum ada'}</p>`)); return; }
+      const grup = {};
+      daftar.forEach(n=>{ (grup[n.tentorId] = grup[n.tentorId] || []).push(n); });
+      Object.keys(grup).sort((a,b)=>rata(grup[a])-rata(grup[b])).forEach(tid=>{
+        const l = grup[tid].slice().sort((a,b)=>String(b.waktu).localeCompare(String(a.waktu)));
+        const semua = rataTentor[tid];
+        const kartu = el(`<div style="border:1px solid #e5e7f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;color:#141a33;">
+          <b>${esc(tentorName(tid))}</b> · ★ ${rata(semua).toFixed(1).replace('.',',')} · ${semua.length} penilaian bulan ini
+          ${l.map(n=>`<div style="border-top:1px solid #eef0f6;margin-top:10px;padding-top:10px;font-size:13px;">
+            <b>${esc(familyName(n.familyId))}</b> · ${'★'.repeat(n.bintang)}
+            <div>${n.jawab.map((j,i)=>esc(['Tepat waktu','Semangat','Anak paham','Sopan'][i])+' '+NILAI_WAJAH[j][0]).join(' · ')}</div>
+            ${n.cerita ? `<div style="margin-top:4px;white-space:pre-wrap;">${esc(n.cerita)}</div>` : ''}
+          </div>`).join('')}
+          ${baru ? '<button class="btn secondary small tandai-baca" style="margin-top:12px;">✓ Tandai sudah dibaca</button>' : ''}
+        </div>`);
+        const tombol = kartu.querySelector('.tandai-baca');
+        if(tombol) tombol.addEventListener('click', async ()=>{
+          tombol.disabled = true;
+          try{
+            const col = initFirebase().collection('nilai');
+            for(const n of l){
+              await col.doc(n.familyId+'_'+n.bulan+'_'+n.tentorId).update({dibaca:true});
+              n.dibaca = true;
+            }
+            bdKeluhanBulan = '';
+          }catch(e){ alert('Gagal menyimpan, periksa koneksi internet lalu coba lagi.'); }
+          if(activeTab==='penilaian') render();
+        });
+        isi.appendChild(kartu);
+      });
+    }
+    bagian('🆕 Baru masuk', nilaiData.filter(n=>!n.dibaca), true);
+    bagian('Sudah dibaca', nilaiData.filter(n=>n.dibaca), false);
   }
 
   // Halaman orang tua (?nilai=KODE), tanpa login.
