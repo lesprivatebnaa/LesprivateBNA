@@ -594,6 +594,45 @@
     .bottom-nav button{font-size:10px; padding-left:0; padding-right:0;}
   }
 
+  /* ========== SUSUNAN BARU TIAP HALAMAN ========== */
+  #view .banner.petunjuk:not(.open){font-size:0; max-height:none; overflow:visible; cursor:pointer; background:#fff; border:1px solid var(--line); padding:9px 14px; -webkit-mask-image:none; mask-image:none; display:inline-block;}
+  #view .banner.petunjuk:not(.open) *{display:none;}
+  #view .banner.petunjuk:not(.open)::before{content:none;}
+  #view .banner.petunjuk:not(.open)::after{content:"ⓘ Petunjuk"; font-size:12.5px; font-weight:600; color:var(--blue-700); position:static; background:none; height:auto;}
+  #view .banner.petunjuk.open{cursor:pointer;}
+  #view p.ket{display:none;}
+  .stat{background:#fff; border-color:var(--line);}
+  .group-card{background:#fff; border-radius:14px; border-color:var(--line);}
+  .group-head{background:#fff;}
+  .group-body{border-top:1px solid var(--line);}
+  .ringkas{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;}
+  .pilah{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  .pilah button{font:inherit; font-weight:600; font-size:13px; padding:9px 15px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink-soft); cursor:pointer;}
+  .pilah button.aktif{background:#141a33; border-color:#141a33; color:#fff;}
+  .daftar-bayar[data-tampil="belum"] .bagian-sudah, .daftar-bayar[data-tampil="sudah"] .bagian-belum{display:none;}
+  .daftar-bayar:not([data-tampil="semua"]) section>h3 span:first-child:not(:only-child){visibility:visible;}
+  .bagian-sudah{margin-top:14px;}
+  .daftar-bayar[data-tampil="sudah"] .bagian-sudah{margin-top:0;}
+  .kartu-bayar .group-head{display:block;}
+  .kartu-bayar .name{display:block; line-height:1.5;}
+  .kartu-bayar .name .sub{display:block; margin:2px 0 0; font-size:12.5px; font-weight:400; color:var(--ink-soft);}
+  .kartu-bayar .right{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0 0; width:100%;}
+  .kartu-bayar .right .total{order:-1; width:100%; font-size:19px; color:var(--ink); text-align:left; margin:0;}
+  .kartu-bayar .right .btn, .kartu-bayar .right .pay-toggle{flex:1 1 0; justify-content:center; text-align:center; min-width:96px; width:auto; margin:0;}
+  @media (min-width:1000px){
+    .kartu-bayar{display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; align-items:start;}
+    .kartu-bayar .group-card{margin:0;}
+    .kartu-bayar .group-card:has(.group-body:not([style*="none"])), .kartu-bayar .empty{grid-column:1/-1;}
+    .ringkas{max-width:460px;}
+    #view table thead th{background:#f4f5fa; color:var(--ink-soft);}
+  }
+
+  @media (max-width:640px){
+    #view > div > h2, #view .toolbar > h2{display:none;}
+    #view table tbody td button{background:#fff; border:1px solid var(--line); border-radius:10px; min-height:38px; padding:6px 11px; font-size:12.5px; color:var(--blue-700);}
+    #view .form-grid ~ .btn, #view form > .btn{width:100%;}
+  }
+
   /* ---------- TAMPILAN WEB / LAPTOP: menu samping (beda dari HP) ---------- */
   @media screen and (min-width:1000px){
     body:has(> nav#tabs) > nav#tabs{position:fixed; top:0; bottom:0; left:0; width:232px; max-width:none; margin:0; padding:18px 12px; flex-direction:column; flex-wrap:nowrap; gap:3px; overflow-x:hidden; overflow-y:auto; background:#1a1740; z-index:40;}
@@ -2003,6 +2042,7 @@
     if(readFailure && role && loaded) view.appendChild(el(`<div class="banner" style="margin-bottom:14px;background:var(--danger-soft);border-color:var(--danger);color:var(--danger);font-weight:600;">⚠️ ${esc(readFailureMessage())}</div>`));
     renderTab(view);
     labelTableCells(view);
+    view.querySelectorAll('.banner:not([style])').forEach(b=>{ if(b.textContent.trim().length>140 && !b.querySelector('button, a, input, textarea')) b.classList.add('petunjuk'); });
     saveWarmCacheSoon();
     if(focusKey){
       const t = view.querySelector(focusKey.tag+'.'+CSS.escape(focusKey.cls)+'[data-id="'+CSS.escape(focusKey.id)+'"]');
@@ -3676,6 +3716,22 @@
       </div>`;
   }
 
+  // Pilihan tampilan Belum/Sudah/Semua (hanya tampilan, tidak mengubah data).
+  const saringBayar = {honor:'belum', tagihan:'belum'};
+  function pilahBayarHtml(jenis, nBelum, nSudah){
+    const aktif = filters[jenis].trim() ? 'semua' : saringBayar[jenis];
+    return `<div class="ringkas"><div class="bd-box"><span>Belum bayar</span><b style="color:var(--danger)">${nBelum}</b></div><div class="bd-box"><span>Sudah bayar</span><b style="color:var(--success)">${nSudah}</b></div></div>
+      <div class="pilah">${[['belum','Belum bayar'],['sudah','Sudah bayar'],['semua','Semua']].map(([k,t])=>`<button type="button" data-pilah="${k}" class="${aktif===k?'aktif':''}">${t}</button>`).join('')}</div>`;
+  }
+  function pasangPilah(view, jenis){
+    const wadah = view.querySelector('.daftar-bayar');
+    wadah.dataset.tampil = filters[jenis].trim() ? 'semua' : saringBayar[jenis];
+    view.querySelectorAll('[data-pilah]').forEach(b=>b.addEventListener('click', ()=>{
+      saringBayar[jenis] = wadah.dataset.tampil = b.dataset.pilah;
+      view.querySelectorAll('[data-pilah]').forEach(x=>x.classList.toggle('aktif', x===b));
+    }));
+  }
+
   function renderHonor(view){
     const q = filters.honor.trim().toLowerCase();
     const groups = {};
@@ -3707,17 +3763,24 @@
         </div>
         ${monthPickerHtml()}
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
-        <p style="color:var(--ink-soft); margin:8px 0 14px;">Total honor untuk tiap tentor pada ${monthLabel(currentMonth)}. Setiap tentor punya slip terpisah yang bisa dicetak atau disimpan sebagai PDF, atau cetak rekap gabungan semua tentor sekaligus lewat tombol di atas (berisi nama tentor, nama anak, jumlah pertemuan, dan total gaji).</p>
+        <p class="ket" style="color:var(--ink-soft); margin:8px 0 14px;">Total honor untuk tiap tentor pada ${monthLabel(currentMonth)}. Setiap tentor punya slip terpisah yang bisa dicetak atau disimpan sebagai PDF, atau cetak rekap gabungan semua tentor sekaligus lewat tombol di atas (berisi nama tentor, nama anak, jumlah pertemuan, dan total gaji).</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchHonor','Cari kode atau nama tentor…', filters.honor)}</div>
+        ${pilahBayarHtml('honor', tentorIds.filter(t=>!honorPayments[t]).length, tentorIds.filter(t=>!!honorPayments[t]).length)}
+        <div class="daftar-bayar">
+        <section class="bagian-belum">
         <h3 style="margin:4px 0 10px; color:var(--danger);">Belum Bayar</h3>
-        <div class="group-list-scroll10"><div id="honorUnpaid"></div></div>
-        <div class="divider"></div>
+        <div class="group-list-scroll10"><div id="honorUnpaid" class="kartu-bayar"></div></div>
+        </section>
+        <section class="bagian-sudah">
         <h3 style="margin:4px 0 10px; color:var(--success);">Sudah Bayar</h3>
-        <div class="group-list-scroll10"><div id="honorPaid"></div></div>
+        <div class="group-list-scroll10"><div id="honorPaid" class="kartu-bayar"></div></div>
+        </section>
+        </div>
       </div>
     `));
     bindMonthPicker();
     bindLiveSearch('searchHonor','honor');
+    pasangPilah(view,'honor');
 
     const containerUnpaid = document.getElementById('honorUnpaid');
     const containerPaid = document.getElementById('honorPaid');
@@ -3751,6 +3814,7 @@
           <div class="group-head">
             <span class="name name-toggle tentor-toggle" data-id="${tid}">
               <span class="toggle-arrow">${isOpen?'▼':'▶'}</span>${esc(disp.nama)} <span class="kode-tag">${esc(disp.kode)}</span>
+              <span class="sub">${list.length} kelas · ${list.reduce((n,a)=>{ const c=calcRow(a), cd=catatanRowData(a); return n+c.jumlahNormal+(cd?cd.count:0); },0)}x pertemuan</span>
             </span>
             <div class="right">
               <label class="pay-toggle ${paid?'paid':'unpaid'}">
@@ -3926,17 +3990,24 @@
         <h2 style="margin-bottom:16px;">Invoice Orang Tua</h2>
         ${monthPickerHtml()}
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
-        <p style="color:var(--ink-soft); margin:8px 0 14px;">Total biaya les untuk ${monthLabel(currentMonth)}, digabung per keluarga — jika satu rumah punya 2–3 anak, semuanya masuk ke satu invoice yang sama.</p>
+        <p class="ket" style="color:var(--ink-soft); margin:8px 0 14px;">Total biaya les untuk ${monthLabel(currentMonth)}, digabung per keluarga — jika satu rumah punya 2–3 anak, semuanya masuk ke satu invoice yang sama.</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchTagihan','Cari kode, alamat, nama anak, atau nama tentor…', filters.tagihan)}</div>
+        ${pilahBayarHtml('tagihan', familyIds.filter(f=>!payments[f]).length, familyIds.filter(f=>!!payments[f]).length)}
+        <div class="daftar-bayar">
+        <section class="bagian-belum">
         <h3 style="margin:4px 0 10px; color:var(--danger); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Belum Bayar</span><span class="num" id="tagihanUnpaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
-        <div class="group-list-scroll10"><div id="tagihanUnpaid"></div></div>
-        <div class="divider"></div>
+        <div class="group-list-scroll10"><div id="tagihanUnpaid" class="kartu-bayar"></div></div>
+        </section>
+        <section class="bagian-sudah">
         <h3 style="margin:4px 0 10px; color:var(--success); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Sudah Bayar</span><span class="num" id="tagihanPaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
-        <div class="group-list-scroll10"><div id="tagihanPaid"></div></div>
+        <div class="group-list-scroll10"><div id="tagihanPaid" class="kartu-bayar"></div></div>
+        </section>
+        </div>
       </div>
     `));
     bindMonthPicker();
     bindLiveSearch('searchTagihan','tagihan');
+    pasangPilah(view,'tagihan');
 
     const containerUnpaid = document.getElementById('tagihanUnpaid');
     const containerPaid = document.getElementById('tagihanPaid');
