@@ -633,6 +633,33 @@
     #view .form-grid ~ .btn, #view form > .btn{width:100%;}
   }
 
+  /* ---------- Sesuai rancangan: inisial, total di kanan, kartu nilai ---------- */
+  .kartu-bayar .group-head{position:relative;}
+  .kartu-bayar .name[data-ini]{position:relative; padding-left:52px; min-height:42px;}
+  .kartu-bayar .name[data-ini]::before{content:attr(data-ini); position:absolute; left:0; top:0; width:40px; height:40px; border-radius:50%; background:var(--blue-50); color:var(--blue-700); display:flex; align-items:center; justify-content:center; font:700 15px 'Poppins',sans-serif;}
+  .kartu-bayar .name .toggle-arrow{font-size:10px; margin-right:5px;}
+  .kartu-bayar .right .total{position:absolute; top:14px; right:14px; width:auto; font:700 16px 'Poppins',sans-serif;}
+  .kartu-bayar .right .total ~ .btn{white-space:nowrap;}
+  .kartu-bayar .group-head:has(.total) .name{padding-right:112px;}
+  .ringkas.tiga{grid-template-columns:repeat(3,1fr); max-width:640px;}
+  .kartu-bayar .group-head .name{display:block; width:100%;}
+  .kartu-bayar .group-head .name .sub{display:block; margin:2px 0 0;}
+  @media (max-width:640px){ .kartu-bayar .right .btn{padding-left:6px; padding-right:6px; font-size:12px; min-width:0; white-space:normal !important; line-height:1.3;} .kartu-bayar .right .pay-toggle{min-width:0; padding-left:8px; padding-right:8px;} }
+  .nl-kartu{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; max-width:640px; color:var(--ink);}
+  .nl-atas{display:flex; align-items:center; gap:12px;}
+  .nl-ava{flex:none; width:42px; height:42px; border-radius:50%; background:var(--blue-50); color:var(--blue-700); display:flex; align-items:center; justify-content:center; font:700 16px 'Poppins',sans-serif; font-style:normal;}
+  .nl-atas b{display:block; font-size:15px;} .nl-atas small{color:var(--ink-soft); font-size:12.5px;}
+  .nl-skor{margin-left:auto; background:#fff4d6; color:#8a5a00; font-weight:700; border-radius:999px; padding:5px 12px; white-space:nowrap;}
+  .nl-skor.rendah{background:var(--danger-soft); color:var(--danger);}
+  .nl-isi{border-top:1px solid var(--line); margin-top:12px; padding-top:12px;}
+  .nl-baris{display:flex; justify-content:space-between; gap:10px; align-items:baseline;}
+  .bintang{color:#ffb800; font-size:16px; white-space:nowrap;} .bintang i{color:#dfe2ec; font-style:normal;}
+  .nl-chip{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .nl-chip span{font-size:12px; font-weight:600; border-radius:999px; padding:4px 10px;}
+  .nl-chip .j0{background:#e6f6ec; color:#137a3c;} .nl-chip .j1{background:#fff4d6; color:#8a5a00;} .nl-chip .j2{background:#fdecec; color:#b42318;}
+  .nl-cerita{margin-top:10px; background:#f4f5fa; border-radius:10px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .nl-kartu .tandai-baca{width:100%; margin-top:12px;}
+
   /* ---------- TAMPILAN WEB / LAPTOP: menu samping (beda dari HP) ---------- */
   @media screen and (min-width:1000px){
     body:has(> nav#tabs) > nav#tabs{position:fixed; top:0; bottom:0; left:0; width:232px; max-width:none; margin:0; padding:18px 12px; flex-direction:column; flex-wrap:nowrap; gap:3px; overflow-x:hidden; overflow-y:auto; background:#1a1740; z-index:40;}
@@ -2937,6 +2964,7 @@
     catch(e){ alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Link gagal diganti.'); }
   }
 
+  const inisial = nama => (String(nama||'').replace(/^(kak|kakak|bang|buk?|pak)\s+/i,'').trim().charAt(0) || '•').toUpperCase();
   const NILAI_TANYA = [
     'Apakah tentor datang tepat waktu?',
     'Apakah tentor semangat mengajar?',
@@ -2979,23 +3007,31 @@
     const rata = (l)=>l.reduce((s,n)=>s+n.bintang,0)/l.length;
     const rataTentor = {};
     nilaiData.forEach(n=>{ (rataTentor[n.tentorId] = rataTentor[n.tentorId] || []).push(n); });
+    const angka = x => x.toFixed(1).replace('.',',');
+    const bintangHtml = n => `<span class="bintang">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`;
+    isi.appendChild(el(`<div class="ringkas tiga">
+      <div class="bd-box"><span>Rata-rata</span><b>★ ${angka(rata(nilaiData))}</b></div>
+      <div class="bd-box"><span>Penilaian</span><b>${nilaiData.length}</b></div>
+      <div class="bd-box"><span>Bintang 1–2</span><b style="color:var(--danger)">${nilaiData.filter(n=>n.bintang<=2).length}</b></div></div>`));
     // Yang baru masuk dipisah dari yang sudah dibaca. Tidak ada yang dihapus.
     function bagian(judul, daftar, baru){
-      isi.appendChild(el(`<h3 style="margin:14px 0 10px;color:${baru?'var(--blue-700)':'var(--ink-soft)'};">${judul} (${daftar.length})</h3>`));
+      isi.appendChild(el(`<h3 style="margin:16px 0 10px;color:${baru?'var(--blue-700)':'var(--ink-soft)'};">${judul} (${daftar.length})</h3>`));
       if(!daftar.length){ isi.appendChild(el(`<p style="color:var(--ink-soft)">${baru?'Tidak ada penilaian baru':'Belum ada'}</p>`)); return; }
       const grup = {};
       daftar.forEach(n=>{ (grup[n.tentorId] = grup[n.tentorId] || []).push(n); });
       Object.keys(grup).sort((a,b)=>rata(grup[a])-rata(grup[b])).forEach(tid=>{
         const l = grup[tid].slice().sort((a,b)=>String(b.waktu).localeCompare(String(a.waktu)));
         const semua = rataTentor[tid];
-        const kartu = el(`<div style="border:1px solid #e5e7f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;color:#141a33;">
-          <b>${esc(tentorName(tid))}</b> · ★ ${rata(semua).toFixed(1).replace('.',',')} · ${semua.length} penilaian bulan ini
-          ${l.map(n=>`<div style="border-top:1px solid #eef0f6;margin-top:10px;padding-top:10px;font-size:13px;">
-            <b>${esc(familyName(n.familyId))}</b> · ${'★'.repeat(n.bintang)}
-            <div>${n.jawab.map((j,i)=>esc(['Tepat waktu','Semangat','Anak paham','Sopan'][i])+' '+NILAI_WAJAH[j][0]).join(' · ')}</div>
-            ${n.cerita ? `<div style="margin-top:4px;white-space:pre-wrap;">${esc(n.cerita)}</div>` : ''}
+        const kartu = el(`<div class="nl-kartu">
+          <div class="nl-atas"><i class="nl-ava">${esc(inisial(tentorName(tid)))}</i>
+            <div><b>${esc(tentorName(tid))}</b><small>${semua.length} penilaian bulan ini</small></div>
+            <span class="nl-skor ${rata(semua)<=2?'rendah':''}">★ ${angka(rata(semua))}</span></div>
+          ${l.map(n=>`<div class="nl-isi">
+            <div class="nl-baris"><b>${esc(familyName(n.familyId))}</b>${bintangHtml(n.bintang)}</div>
+            <div class="nl-chip">${n.jawab.map((j,i)=>`<span class="j${j}">${NILAI_WAJAH[j][0]} ${['Tepat waktu','Semangat','Anak paham','Sopan'][i]}</span>`).join('')}</div>
+            ${n.cerita ? `<div class="nl-cerita">${esc(n.cerita)}</div>` : ''}
           </div>`).join('')}
-          ${baru ? '<button class="btn secondary small tandai-baca" style="margin-top:12px;">✓ Tandai sudah dibaca</button>' : ''}
+          ${baru ? '<button class="btn small tandai-baca">✓ Tandai sudah dibaca</button>' : ''}
         </div>`);
         const tombol = kartu.querySelector('.tandai-baca');
         if(tombol) tombol.addEventListener('click', async ()=>{
@@ -3036,7 +3072,7 @@
         const wa = familyWa(f.id);
         const dinilai = (nilaiData && nilaiBulan===bulan) ? nilaiData.filter(n=>n.familyId===f.id).length : null;
         const kartu = el(`<div class="group-card"><div class="group-head">
-          <span class="name">${esc(f.alamat)} <span class="kode-tag">${esc(f.kode||'')}</span>
+          <span class="name" data-ini="${esc(inisial(f.alamat))}">${esc(f.alamat)} <span class="kode-tag">${esc(f.kode||'')}</span>
             <span class="sub">${tentor.map(t=>esc(t.nama)).join(', ')}</span>
             <span class="sub">${wa ? 'WA '+esc(wa) : '<b style="color:var(--danger)">Belum ada No. WA</b>'}${dinilai===null ? '' : ' · sudah dinilai '+dinilai+' dari '+tentor.length}</span>
           </span>
@@ -3880,7 +3916,7 @@
       return el(`
         <div class="group-card">
           <div class="group-head">
-            <span class="name name-toggle tentor-toggle" data-id="${tid}">
+            <span class="name name-toggle tentor-toggle" data-id="${tid}" data-ini="${esc(inisial(disp.nama))}">
               <span class="toggle-arrow">${isOpen?'▼':'▶'}</span>${esc(disp.nama)} <span class="kode-tag">${esc(disp.kode)}</span>
               <span class="sub">${list.length} kelas · ${list.reduce((n,a)=>{ const c=calcRow(a), cd=catatanRowData(a); return n+c.jumlahNormal+(cd?cd.count:0); },0)}x pertemuan</span>
             </span>
@@ -4124,9 +4160,9 @@
       return el(`
         <div class="group-card">
           <div class="group-head">
-            <span class="name name-toggle fam-toggle" data-id="${fid}">
+            <span class="name name-toggle fam-toggle" data-id="${fid}" data-ini="${esc(inisial(disp.alamat))}">
               <span class="toggle-arrow">${isOpen?'▼':'▶'}</span>${esc(disp.alamat)}
-              ${childrenNames ? `<span class="sub">— Anak: ${esc(childrenNames)}</span>` : ''}
+              ${childrenNames ? `<span class="sub">Anak: ${esc(childrenNames)}</span>` : ''}
               <span class="kode-tag">${esc(disp.kode)}</span>
             </span>
             <div class="right">
