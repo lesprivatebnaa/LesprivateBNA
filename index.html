@@ -679,7 +679,7 @@
   <button data-tab="honor">Slip Honor Tentor</button>
   <button data-tab="tagihan">Invoice Orang Tua</button>
   <button data-tab="calon">Calon Tentor</button>
-  <button data-tab="penilaian">Penilaian</button>
+  <button data-tab="penilaian">Penilaian Orang Tua</button>
   <button data-tab="cadangan">Cadangan &amp; Sinkron</button>
 </nav>
 
@@ -704,7 +704,7 @@
     <button class="item" data-tab="keluarga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span>Orang Tua<span class="sub">Alamat keluarga</span></span></button>
     <button class="item" data-tab="kelas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg><span>Siswa &amp; Kelas<span class="sub">Tentor, siswa, tarif</span></span></button>
     <button class="item" data-tab="calon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21c1-4 3.8-6 7-6 1.2 0 2.3.3 3.3.8"/><path d="M18 14v6M15 17h6"/></svg><span>Calon Tentor<span class="sub">Pendaftar &amp; cari tentor cepat</span></span></button>
-    <button class="item" data-tab="penilaian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>Penilaian</button>
+    <button class="item" data-tab="penilaian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Penilaian Orang Tua<span class="sub">Kirim form WA &amp; hasil nilai</span></span></button>
     <button class="item" data-tab="cadangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/></svg><span>Cadangan &amp; Sinkron<span class="sub">Unduh / muat cadangan</span></span></button>
     <div class="sep" id="installSep"></div>
     <button class="item" id="installAppBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/><path d="M10 18h4"/></svg><span>Pasang sebagai aplikasi<span class="sub">Ikon di layar HP, buka lebih cepat</span></span></button>
@@ -2222,16 +2222,16 @@
         </div>` : ''}
         <div class="bd-card bd-tugas"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
         <div class="bd-card bd-cepat"><h3>Menu cepat</h3>
-          ${item('keluarga','🏠','Orang Tua','Alamat, No. WA, kirim form')}
+          ${item('keluarga','🏠','Orang Tua','Alamat & No. WA')}
           ${item('tentor','🧑‍🏫','Tentor','Daftar tentor & link absen')}
           ${item('kelas','🎓','Siswa & Kelas','Tentor, siswa, tarif')}
-          ${item('penilaian','⭐','Penilaian','Dari orang tua')}
+          ${item('penilaian','⭐','Penilaian Orang Tua','Kirim form WA & hasil nilai')}
           ${item('cadangan','☁️','Cadangan','Unduh & salinan harian')}
         </div>
       </div>
     `));
     bindMonthPicker();
-    view.querySelectorAll('[data-ke]').forEach(b=>b.addEventListener('click', ()=>setActiveTab(b.dataset.ke)));
+    view.querySelectorAll('[data-ke]').forEach(b=>b.addEventListener('click', ()=>{ if(b.dataset.ke==='penilaian') nilaiRuang = (bdKeluhan||bdBaru) ? 'hasil' : 'kirim'; setActiveTab(b.dataset.ke); }));
   }
 
   // ---------- REKAP BULANAN ----------
@@ -2809,8 +2809,6 @@
                 <td>
                   <button class="icon-btn edit-btn edit-fam" data-id="${f.id}">Ubah</button>
                   <button class="icon-btn edit-btn wa-fam" data-id="${f.id}">No. WA</button>
-                  <button class="icon-btn edit-btn form-fam" data-id="${f.id}">Kirim Form</button>
-                  <button class="icon-btn edit-btn link-fam" data-id="${f.id}">Ganti Link</button>
                   <button class="icon-btn del-fam" data-id="${f.id}">Hapus</button>
                 </td>
               </tr>`;
@@ -2851,8 +2849,6 @@
         saveMaster('families');
       });
     });
-    view.querySelectorAll('.form-fam').forEach(btn=>{ btn.addEventListener('click', ()=>nilaiKirimForm(btn.dataset.id, btn)); });
-    view.querySelectorAll('.link-fam').forEach(btn=>{ btn.addEventListener('click', ()=>nilaiGantiLink(btn.dataset.id)); });
     view.querySelectorAll('.wa-fam').forEach(btn=>{
       btn.addEventListener('click', async ()=>{ await askFamilyWa(btn.dataset.id); render(); });
     });
@@ -2960,13 +2956,21 @@
     }catch(e){ nilaiGagal = true; nilaiData = []; }
     if(activeTab==='penilaian') render();
   }
+  let nilaiRuang = 'kirim', nilaiCari = '';
   function renderPenilaian(view){
     if(nilaiBulan!==currentMonth) nilaiMuat(currentMonth);
+    const nBaru = (nilaiData||[]).filter(n=>!n.dibaca).length;
     const box = el(`<div><h2 style="margin-bottom:16px;">Penilaian Orang Tua</h2>
-      <div class="row" style="margin-bottom:12px;">${monthPickerHtml()}<button class="btn secondary small" id="nilaiUlang">Muat Ulang</button></div>
-      <div id="nilaiIsi"></div></div>`);
+      <div class="pilah">
+        <button type="button" data-ruang="kirim" class="${nilaiRuang==='kirim'?'aktif':''}">📨 Kirim Form</button>
+        <button type="button" data-ruang="hasil" class="${nilaiRuang==='hasil'?'aktif':''}">⭐ Hasil Nilai${nBaru?' ('+nBaru+' baru)':''}</button>
+      </div>
+      <div id="nilaiRuangIsi"></div></div>`);
     view.appendChild(box);
-    bindMonthPicker();
+    box.querySelectorAll('[data-ruang]').forEach(x=>x.addEventListener('click', ()=>{ nilaiRuang = x.dataset.ruang; render(); }));
+    const ruang = box.querySelector('#nilaiRuangIsi');
+    if(nilaiRuang==='kirim'){ renderKirimForm(ruang); return; }
+    ruang.appendChild(el(`<div><div class="row" style="margin-bottom:12px;">${monthPickerHtml()}<button class="btn secondary small" id="nilaiUlang">Muat Ulang</button></div><div id="nilaiIsi"></div></div>`));
     document.getElementById('nilaiUlang').addEventListener('click', ()=>{ nilaiMuat(currentMonth); render(); });
     const isi = document.getElementById('nilaiIsi');
     if(nilaiData===null){ isi.appendChild(el('<div class="empty"><h3>Memuat…</h3></div>')); return; }
@@ -3011,6 +3015,43 @@
     }
     bagian('🆕 Baru masuk', nilaiData.filter(n=>!n.dibaca), true);
     bagian('Sudah dibaca', nilaiData.filter(n=>n.dibaca), false);
+  }
+
+  // Daftar rumah untuk dikirimi form lewat WA (selalu bulan berjalan).
+  function renderKirimForm(ruang){
+    const bulan = currentMonthStr();
+    const daftar = families.map(f=>({f, tentor:nilaiTentorRumah(f.id, bulan)})).filter(x=>x.tentor.length)
+      .sort((a,b)=>String(a.f.alamat).localeCompare(String(b.f.alamat)));
+    ruang.appendChild(el(`<div>
+      <p style="color:var(--ink-soft);margin-bottom:10px;">Form untuk <b>${monthLabel(bulan)}</b> · ${daftar.length} rumah</p>
+      <div class="row" style="margin-bottom:12px;">${searchInputHtml('searchNilai','Cari kode, alamat, atau tentor…', nilaiCari)}</div>
+      <div id="kirimDaftar" class="kartu-bayar"></div></div>`));
+    const wadah = ruang.querySelector('#kirimDaftar');
+    function isiDaftar(){
+      const q = nilaiCari.trim().toLowerCase();
+      wadah.innerHTML = '';
+      const cocok = daftar.filter(x=>!q || (x.f.kode+' '+x.f.alamat+' '+x.tentor.map(t=>t.nama).join(' ')).toLowerCase().includes(q));
+      if(!cocok.length) wadah.appendChild(el('<div class="empty"><h3>Tidak ditemukan</h3></div>'));
+      cocok.forEach(({f, tentor})=>{
+        const wa = familyWa(f.id);
+        const dinilai = (nilaiData && nilaiBulan===bulan) ? nilaiData.filter(n=>n.familyId===f.id).length : null;
+        const kartu = el(`<div class="group-card"><div class="group-head">
+          <span class="name">${esc(f.alamat)} <span class="kode-tag">${esc(f.kode||'')}</span>
+            <span class="sub">${tentor.map(t=>esc(t.nama)).join(', ')}</span>
+            <span class="sub">${wa ? 'WA '+esc(wa) : '<b style="color:var(--danger)">Belum ada No. WA</b>'}${dinilai===null ? '' : ' · sudah dinilai '+dinilai+' dari '+tentor.length}</span>
+          </span>
+          <div class="right">
+            <button class="btn small wa-btn form-fam" data-id="${f.id}">💬 Kirim Form</button>
+            <button class="btn secondary small link-fam" data-id="${f.id}">Ganti Link</button>
+          </div></div></div>`);
+        kartu.querySelector('.form-fam').addEventListener('click', e=>nilaiKirimForm(f.id, e.currentTarget));
+        kartu.querySelector('.link-fam').addEventListener('click', ()=>nilaiGantiLink(f.id));
+        wadah.appendChild(kartu);
+      });
+    }
+    // Hanya daftar yang digambar ulang, supaya kolom cari tidak kehilangan fokus.
+    ruang.querySelector('#searchNilai').addEventListener('input', e=>{ nilaiCari = e.target.value; isiDaftar(); });
+    isiDaftar();
   }
 
   // Halaman orang tua (?nilai=KODE), tanpa login.
