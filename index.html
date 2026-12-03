@@ -592,6 +592,24 @@
     .bottom-nav{box-shadow:none;}
     .bottom-nav button{font-size:10px; padding-left:0; padding-right:0;}
   }
+
+  /* ---------- TAMPILAN WEB / LAPTOP: menu samping (beda dari HP) ---------- */
+  @media screen and (min-width:1000px){
+    body:has(> nav#tabs) > nav#tabs{position:fixed; top:0; bottom:0; left:0; width:232px; max-width:none; margin:0; padding:18px 12px; flex-direction:column; flex-wrap:nowrap; gap:3px; overflow-x:hidden; overflow-y:auto; background:#1a1740; z-index:40;}
+    nav#tabs::before{content:"📘 Les Private BNA"; color:#fff; font-family:'Poppins',sans-serif; font-weight:700; font-size:16px; padding:2px 12px 18px;}
+    body > nav#tabs button{flex:none; text-align:left; background:transparent; border:0; border-radius:10px; color:#c9c6f2; padding:11px 12px; font-size:13.5px;}
+    body > nav#tabs button:hover{background:rgba(255,255,255,0.08); color:#fff;}
+    body > nav#tabs button.active{background:#5b5ef5; color:#fff;}
+    body:has(> nav#tabs) > header.app-header, body:has(> nav#tabs) > main, body:has(> nav#tabs) > footer{max-width:none; margin-left:232px; padding-left:28px; padding-right:28px;}
+    body:has(> nav#tabs) > header.app-header{background:#fff; border-bottom:1px solid var(--line); padding-top:12px; padding-bottom:12px;}
+    body:has(> nav#tabs) > main{margin-top:20px;}
+    header .brand h1, header .brand .tagline, header .brand .logo{display:none;}
+    #pageTitle{display:block; font-family:'Poppins',sans-serif; font-weight:700; font-size:20px;}
+    .bd-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}
+    .bd-card.bd-cepat{display:none;}
+    .bd-tugas{display:grid; grid-template-columns:1fr 1fr; column-gap:28px;}
+    .bd-tugas h3{grid-column:1/-1;}
+  }
 </style>
 </head>
 <body>
@@ -2091,8 +2109,8 @@
           <div class="bd-box uang"><span>Total honor tentor</span><b>${rupiah(jumlah('totalHonor'))}</b></div>
           <div class="bd-box uang"><span>Total fee</span><b>${rupiah(jumlah('totalFee'))}</b></div>
         </div>` : ''}
-        <div class="bd-card"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
-        <div class="bd-card"><h3>Menu cepat</h3>
+        <div class="bd-card bd-tugas"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
+        <div class="bd-card bd-cepat"><h3>Menu cepat</h3>
           ${item('keluarga','🏠','Orang Tua','Alamat, No. WA, kirim form')}
           ${item('tentor','🧑‍🏫','Tentor','Daftar tentor & link absen')}
           ${item('kelas','🎓','Siswa & Kelas','Tentor, siswa, tarif')}
