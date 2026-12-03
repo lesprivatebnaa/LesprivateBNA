@@ -566,6 +566,7 @@
   .welcome-card{background:linear-gradient(120deg,#5b5ef5,#7c5cf0 55%,#3fa6ff); border:0; color:#fff;}
   .welcome-card h2, .welcome-card p{color:#fff;}
   #pageTitle{display:none;}
+  #tarikTanda{display:none; position:fixed; top:calc(74px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:60; background:#fff; color:#3f3cc9; border:1px solid #e5e7f0; border-radius:999px; padding:8px 16px; font-weight:600; font-size:13px; white-space:nowrap; box-shadow:0 4px 14px rgba(26,23,64,0.18); pointer-events:none;}
   .bd-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0;}
   .bd-box{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px;}
   .bd-box span{display:block; font-size:12px; color:var(--ink-soft);}
@@ -1912,6 +1913,74 @@
   document.getElementById('installAppBtn').addEventListener('click', doInstall);
   document.getElementById('installHeaderBtn').addEventListener('click', doInstall);
   updateInstallUI();
+
+  // ---------- TARIK KE BAWAH UNTUK REFRESH (HP) ----------
+  (function(){
+    // Kembali ke menu yang sama setelah refresh.
+    try{
+      const t = sessionStorage.getItem('bnaTab'); sessionStorage.removeItem('bnaTab');
+      if(t && document.querySelector('#tabs button[data-tab="'+t+'"]')){
+        activeTab = t;
+        document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+        syncBottomNav();
+      }
+    }catch(e){}
+    const tanda = document.createElement('div');
+    tanda.id = 'tarikTanda'; document.body.appendChild(tanda);
+    let y0 = null, x0 = 0, jarak = 0, sibuk = false;
+    const BATAS = 110;
+    const sembunyi = ()=>{ tanda.style.display = 'none'; };
+    function bolehTarik(target){
+      if(sibuk || !document.getElementById('view') || window.innerWidth>640 || window.scrollY>0) return false;
+      if(target.closest && target.closest('#invoiceOverlay, #loginOverlay, #moreSheet, input, textarea, select')) return false;
+      const lapis = ['invoiceOverlay','loginOverlay'].some(id=>{ const e=document.getElementById(id); return e && e.childElementCount && getComputedStyle(e).display!=='none'; });
+      if(lapis || document.querySelector('#moreSheet.open')) return false;
+      for(let e=target; e && e!==document.body; e=e.parentElement){ if(e.scrollTop>0) return false; }
+      return true;
+    }
+    // Ada isian yang sudah diketik tapi belum disimpan?
+    function adaKetikan(){
+      return [...document.querySelectorAll('#view input, #view textarea')].some(i=>
+        !['search','checkbox','radio','file','button','month','date','number'].includes(i.type) && i.value !== i.defaultValue && !/^search/i.test(i.id));
+    }
+    async function segarkan(){
+      if(adaKetikan() && !confirm('Ada isian yang belum disimpan. Tetap refresh?')){ sembunyi(); return; }
+      sibuk = true; tanda.textContent = '⟳ Memuat ulang…';
+      try{
+        // Tunggu semua simpanan terkirim dulu, supaya tidak ada data yang hilang.
+        const d = initFirebase();
+        if(d && d.waitForPendingWrites){
+          await Promise.race([d.waitForPendingWrites(), new Promise((_,x)=>setTimeout(x, 8000))]);
+        }
+      }catch(e){
+        sibuk = false; sembunyi();
+        alert('Masih ada data yang belum terkirim. Periksa internet, lalu coba lagi.');
+        return;
+      }
+      try{ sessionStorage.setItem('bnaTab', activeTab); }catch(e){}
+      location.reload();
+    }
+    document.addEventListener('touchstart', e=>{
+      jarak = 0;
+      y0 = (e.touches.length===1 && bolehTarik(e.target)) ? e.touches[0].clientY : null;
+      if(y0!==null) x0 = e.touches[0].clientX;
+    }, {passive:true});
+    document.addEventListener('touchmove', e=>{
+      if(y0===null) return;
+      const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+      if(e.touches.length>1 || window.scrollY>0 || dx>Math.abs(dy)){ y0 = null; sembunyi(); return; }
+      jarak = dy;
+      if(dy<25){ sembunyi(); return; }
+      tanda.style.display = 'block';
+      tanda.textContent = dy>BATAS ? '⟳ Lepas untuk refresh' : '↓ Tarik untuk refresh';
+    }, {passive:true});
+    document.addEventListener('touchend', ()=>{
+      if(y0===null) return;
+      y0 = null;
+      if(jarak>BATAS) segarkan(); else sembunyi();
+    });
+    document.addEventListener('touchcancel', ()=>{ y0 = null; sembunyi(); });
+  })();
   document.getElementById('tabs').addEventListener('click', (e)=>{
     const b = e.target.closest('button[data-tab]');
     if(b) setActiveTab(b.dataset.tab);
