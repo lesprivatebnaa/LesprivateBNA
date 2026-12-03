@@ -2965,6 +2965,8 @@
   }
 
   const inisial = nama => (String(nama||'').replace(/^(kak|kakak|bang|buk?|pak)\s+/i,'').trim().charAt(0) || '•').toUpperCase();
+  // Sapaan di form orang tua: "Miss <nama>" (hanya tampilan, data nama tidak diubah).
+  const misNama = nama => /^(mr|sir|bang|pak|ustadz)\b/i.test(nama) ? nama : 'Miss ' + String(nama||'').replace(/^(kakak|kak|miss|mis|ms)\b\.?\s*/i,'');
   const NILAI_TANYA = [
     'Apakah tentor datang tepat waktu?',
     'Apakah tentor semangat mengajar?',
@@ -3056,7 +3058,7 @@
   }
 
   // Rekap nilai semua tentor dari semua bulan (hanya membaca data).
-  let nilaiSemua = null, nilaiSemuaMuat = false, tentorCari = '';
+  let nilaiSemua = null, nilaiSemuaMuat = false, tentorCari = '', tentorUrut = 'tinggi';
   const tentorBuka = new Set();
   function renderNilaiTentor(ruang){
     if(nilaiSemua===null){
@@ -3078,7 +3080,8 @@
     const daftar = ids.map(id=>({id, nama:tentorName(id), l:per[id]||[]}))
       .sort((a,b)=>rata(b.id)-rata(a.id) || String(a.nama).localeCompare(String(b.nama)));
     ruang.appendChild(el(`<div>
-      <p style="color:var(--ink-soft);margin-bottom:10px;">Semua bulan · ${daftar.filter(x=>x.l.length).length} dari ${daftar.length} tentor sudah punya nilai · urut dari nilai tertinggi</p>
+      <p style="color:var(--ink-soft);margin-bottom:10px;">Semua bulan · ${daftar.filter(x=>x.l.length).length} dari ${daftar.length} tentor sudah punya nilai</p>
+      <div class="pilah">${[['tinggi','⬇ Tertinggi dulu'],['rendah','⬆ Terendah dulu']].map(([k,t])=>`<button type="button" data-urut="${k}" class="${tentorUrut===k?'aktif':''}">${t}</button>`).join('')}</div>
       <div class="row" style="margin-bottom:12px;">${searchInputHtml('searchNilaiTentor','Cari nama tentor…', tentorCari)}</div>
       <div id="tentorNilaiDaftar"></div></div>`));
     const wadah = ruang.querySelector('#tentorNilaiDaftar');
@@ -3086,6 +3089,8 @@
       const q = tentorCari.trim().toLowerCase();
       wadah.innerHTML = '';
       const cocok = daftar.filter(x=>!q || String(x.nama).toLowerCase().includes(q));
+      // Yang belum dinilai selalu di paling bawah.
+      if(tentorUrut==='rendah') cocok.sort((a,b)=>(!a.l.length)-(!b.l.length) || rata(a.id)-rata(b.id) || String(a.nama).localeCompare(String(b.nama)));
       if(!cocok.length) wadah.appendChild(el('<div class="empty"><h3>Tidak ditemukan</h3></div>'));
       cocok.forEach(x=>{
         const bulan = {};
@@ -3112,6 +3117,11 @@
         wadah.appendChild(kartu);
       });
     }
+    ruang.querySelectorAll('[data-urut]').forEach(b=>b.addEventListener('click', ()=>{
+      tentorUrut = b.dataset.urut;
+      ruang.querySelectorAll('[data-urut]').forEach(x=>x.classList.toggle('aktif', x===b));
+      isiDaftar();
+    }));
     ruang.querySelector('#searchNilaiTentor').addEventListener('input', e=>{ tentorCari = e.target.value; isiDaftar(); });
     isiDaftar();
   }
@@ -3125,7 +3135,7 @@
   async function waTentorNilai(tid){
     const wa = tentorWa(tid);
     if(wa){
-      const teks = `Assalamualaikum ${tentorName(tid)} 🙏\n\nAda masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
+      const teks = `Assalamualaikum ${misNama(tentorName(tid))} 🙏\n\nAda masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
       window.open('https://wa.me/' + waNumber(wa) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
       return;
     }
@@ -3220,12 +3230,12 @@
       const semua = n===form.tentors.length;
       layar(`Ayah/Bunda, ada <b>${form.tentors.length} tentor</b> yang mengajar di rumah bulan ${esc(monthLabel(form.bulan))}.`,
         `<div class="nf-note">${semua ? 'Terima kasih, semua tentor sudah dinilai 🙏' : `Sudah dinilai <b>${n} dari ${form.tentors.length}</b>. Silakan nilai satu per satu.`}</div>`
-        + form.tentors.map((t,i)=>`<div class="nf-c"><h2>${esc(t.nama)}</h2><p style="margin:0 0 14px;font-size:16px;color:#4a5373;line-height:1.45">Mengajar ${t.kelas.map(esc).join('<br>Mengajar ')}</p>${sudah[t.id] ? '<div class="nf-ok">✓ Sudah dinilai</div>' : `<button class="nf-btn" data-i="${i}">Nilai ${esc(t.nama)}</button>`}</div>`).join('') + kunci);
+        + form.tentors.map((t,i)=>`<div class="nf-c"><h2>${esc(misNama(t.nama))}</h2><p style="margin:0 0 14px;font-size:16px;color:#4a5373;line-height:1.45">Mengajar ${t.kelas.map(esc).join('<br>Mengajar ')}</p>${sudah[t.id] ? '<div class="nf-ok">✓ Sudah dinilai</div>' : `<button class="nf-btn" data-i="${i}">Nilai ${esc(misNama(t.nama))}</button>`}</div>`).join('') + kunci);
       root.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click', ()=>isi(form.tentors[+b.dataset.i])));
     }
     function isi(t){
       const jawab = [null,null,null,null]; let bintang = 0;
-      layar(`Ayah/Bunda, bagaimana les bersama <b>${esc(t.nama)}</b> bulan ini?`,
+      layar(`Ayah/Bunda, bagaimana les bersama <b>${esc(misNama(t.nama))}</b> bulan ini?`,
         NILAI_TANYA.map((q,i)=>`<div class="nf-c"><h2>${i+1}. ${q}</h2><div class="nf-g">${NILAI_WAJAH.map((w,j)=>`<button class="nf-o" data-q="${i}" data-j="${j}"><span>${w[0]}</span>${w[1]}</button>`).join('')}</div></div>`).join('')
         + `<div class="nf-c"><h2 style="text-align:center">Nilai keseluruhan</h2><div class="nf-st">${[1,2,3,4,5].map(s=>`<button data-s="${s}" aria-label="${s} bintang">★</button>`).join('')}</div><div class="nf-lb" id="nfLb"></div></div>`
         + `<div class="nf-c"><h2>5. Saran, Keluhan, dan Cerita Ayah/Bunda 💬</h2><textarea id="nfCerita" maxlength="1000" placeholder="Silakan ceritakan di sini, Ayah/Bunda. Masukan Anda sangat berarti 😊 (boleh dikosongkan)"></textarea></div>`
