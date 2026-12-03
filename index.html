@@ -2992,12 +2992,14 @@
       <div class="pilah">
         <button type="button" data-ruang="kirim" class="${nilaiRuang==='kirim'?'aktif':''}">📨 Kirim Form</button>
         <button type="button" data-ruang="hasil" class="${nilaiRuang==='hasil'?'aktif':''}">⭐ Hasil Nilai${nBaru?' ('+nBaru+' baru)':''}</button>
+        <button type="button" data-ruang="tentor" class="${nilaiRuang==='tentor'?'aktif':''}">🧑‍🏫 Nilai Tentor</button>
       </div>
       <div id="nilaiRuangIsi"></div></div>`);
     view.appendChild(box);
-    box.querySelectorAll('[data-ruang]').forEach(x=>x.addEventListener('click', ()=>{ nilaiRuang = x.dataset.ruang; render(); }));
+    box.querySelectorAll('[data-ruang]').forEach(x=>x.addEventListener('click', ()=>{ nilaiRuang = x.dataset.ruang; if(nilaiRuang==='tentor') nilaiSemua = null; render(); }));
     const ruang = box.querySelector('#nilaiRuangIsi');
     if(nilaiRuang==='kirim'){ renderKirimForm(ruang); return; }
+    if(nilaiRuang==='tentor'){ renderNilaiTentor(ruang); return; }
     ruang.appendChild(el(`<div><div class="row" style="margin-bottom:12px;">${monthPickerHtml()}<button class="btn secondary small" id="nilaiUlang">Muat Ulang</button></div><div id="nilaiIsi"></div></div>`));
     document.getElementById('nilaiUlang').addEventListener('click', ()=>{ nilaiMuat(currentMonth); render(); });
     const isi = document.getElementById('nilaiIsi');
@@ -3051,6 +3053,97 @@
     }
     bagian('🆕 Baru masuk', nilaiData.filter(n=>!n.dibaca), true);
     bagian('Sudah dibaca', nilaiData.filter(n=>n.dibaca), false);
+  }
+
+  // Rekap nilai semua tentor dari semua bulan (hanya membaca data).
+  let nilaiSemua = null, nilaiSemuaMuat = false, tentorCari = '';
+  const tentorBuka = new Set();
+  function renderNilaiTentor(ruang){
+    if(nilaiSemua===null){
+      ruang.appendChild(el('<div class="empty"><h3>Memuat…</h3></div>'));
+      if(nilaiSemuaMuat) return;
+      nilaiSemuaMuat = true;
+      initFirebase().collection('nilai').get()
+        .then(sn=>{ nilaiSemua = sn.docs.map(x=>x.data()); })
+        .catch(()=>{ nilaiSemua = false; })
+        .then(()=>{ nilaiSemuaMuat = false; if(activeTab==='penilaian') render(); });
+      return;
+    }
+    if(nilaiSemua===false){ ruang.appendChild(el('<div class="empty"><h3>Gagal memuat</h3><p>Cek koneksi, lalu tekan "Nilai Tentor" lagi.</p></div>')); return; }
+    const angka = l => (l.reduce((s,n)=>s+n.bintang,0)/l.length).toFixed(1).replace('.',',');
+    const per = {};
+    nilaiSemua.forEach(n=>{ (per[n.tentorId] = per[n.tentorId] || []).push(n); });
+    const ids = [...new Set(tentors.map(t=>t.id).concat(Object.keys(per)))];
+    const rata = id => per[id] ? per[id].reduce((s,n)=>s+n.bintang,0)/per[id].length : -1;
+    const daftar = ids.map(id=>({id, nama:tentorName(id), l:per[id]||[]}))
+      .sort((a,b)=>rata(b.id)-rata(a.id) || String(a.nama).localeCompare(String(b.nama)));
+    ruang.appendChild(el(`<div>
+      <p style="color:var(--ink-soft);margin-bottom:10px;">Semua bulan · ${daftar.filter(x=>x.l.length).length} dari ${daftar.length} tentor sudah punya nilai · urut dari nilai tertinggi</p>
+      <div class="row" style="margin-bottom:12px;">${searchInputHtml('searchNilaiTentor','Cari nama tentor…', tentorCari)}</div>
+      <div id="tentorNilaiDaftar"></div></div>`));
+    const wadah = ruang.querySelector('#tentorNilaiDaftar');
+    function isiDaftar(){
+      const q = tentorCari.trim().toLowerCase();
+      wadah.innerHTML = '';
+      const cocok = daftar.filter(x=>!q || String(x.nama).toLowerCase().includes(q));
+      if(!cocok.length) wadah.appendChild(el('<div class="empty"><h3>Tidak ditemukan</h3></div>'));
+      cocok.forEach(x=>{
+        const bulan = {};
+        x.l.forEach(n=>{ (bulan[n.bulan] = bulan[n.bulan] || []).push(n); });
+        const rendah = x.l.filter(n=>n.bintang<=2).length;
+        const kartu = el(`<div class="nl-kartu">
+          <div class="nl-atas"><i class="nl-ava">${esc(inisial(x.nama))}</i>
+            <div><b>${esc(x.nama)}</b><small>${x.l.length ? x.l.length+' penilaian'+(rendah?' · '+rendah+' bintang 1–2':'') : 'Belum dinilai'}</small></div>
+            ${x.l.length ? `<span class="nl-skor ${rata(x.id)<=2?'rendah':''}">★ ${angka(x.l)}</span>` : ''}</div>
+          ${x.l.length && (rendah || rata(x.id)<=3) ? '<button type="button" class="btn small wa-btn wa-tentor" style="width:100%;margin-top:12px;">💬 WA Tentor</button>' : ''}
+          ${x.l.length ? `<div class="nl-bulan" style="${tentorBuka.has(x.id)?'':'display:none;'}">${Object.keys(bulan).sort().reverse().map(m=>`<div class="nl-isi nl-baris"><span>${esc(monthLabel(m))} · ${bulan[m].length} penilaian</span><b>★ ${angka(bulan[m])}</b></div>`).join('')}</div>` : ''}
+        </div>`);
+        const tombolWa = kartu.querySelector('.wa-tentor');
+        if(tombolWa) tombolWa.addEventListener('click', e=>{ e.stopPropagation(); waTentorNilai(x.id); });
+        const isi = kartu.querySelector('.nl-bulan');
+        if(isi){
+          kartu.style.cursor = 'pointer';
+          kartu.addEventListener('click', ()=>{
+            const buka = !tentorBuka.has(x.id);
+            if(buka) tentorBuka.add(x.id); else tentorBuka.delete(x.id);
+            isi.style.display = buka ? '' : 'none';
+          });
+        }
+        wadah.appendChild(kartu);
+      });
+    }
+    ruang.querySelector('#searchNilaiTentor').addEventListener('input', e=>{ tentorCari = e.target.value; isiDaftar(); });
+    isiDaftar();
+  }
+
+  function tentorWa(tid){
+    const live = (liveMaster.tentors||[]).find(x=>x.id===tid);
+    const t = live || tentorById(tid);
+    return (t && t.wa) || '';
+  }
+  // Chat WA ke tentor. Pesan sengaja tidak menyebut orang tua / isi keluhan.
+  async function waTentorNilai(tid){
+    const wa = tentorWa(tid);
+    if(wa){
+      const teks = `Assalamualaikum ${tentorName(tid)} 🙏\n\nAda masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
+      window.open('https://wa.me/' + waNumber(wa) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
+      return;
+    }
+    if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
+    const input = prompt(`No. WA ${tentorName(tid)}:\n(mis. 0812xxxxxxx)`, '');
+    if(input===null) return;
+    const baru = input.trim();
+    if(waNumber(baru).length < 10){ alert('Nomor WA sepertinya kurang lengkap. Coba cek lagi.'); return; }
+    let ada = false;
+    await withLiveMaster(async ()=>{
+      const t = tentors.find(x=>x.id===tid);
+      if(!t) return;
+      t.wa = baru; ada = true;
+      await saveMaster('tentors');
+    });
+    if(!ada){ alert('Tentor ini sudah tidak ada di daftar.'); return; }
+    render();
+    alert('Nomor disimpan. Ketuk "WA Tentor" sekali lagi.');
   }
 
   // Daftar rumah untuk dikirimi form lewat WA (selalu bulan berjalan).
