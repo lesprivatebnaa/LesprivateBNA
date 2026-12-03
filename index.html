@@ -98,7 +98,7 @@
   .row.between{justify-content:space-between;}
   .toolbar{margin-bottom:18px;}
   label.field-label{display:block; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); margin-bottom:4px;}
-  input[type=text], input[type=number], input[type=month], input[type=search], input[type=file], select{
+  input[type=text], input[type=number], input[type=month], input[type=search], input[type=file], select, input#newFamWa{
     font-family:'Inter',sans-serif; font-size:13.5px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); width:100%;
   }
   input:focus, select:focus, button:focus-visible{outline:2px solid var(--blue-500); outline-offset:1px;}
@@ -478,7 +478,7 @@
     .bottom-nav button.active{color:var(--blue-600); background:var(--blue-50);}
 
     /* Isian & tombol ramah jari (16px mencegah zoom otomatis di iPhone) */
-    input[type=text], input[type=number], input[type=month], input[type=search], input[type=date], select{font-size:16px; padding:11px 12px; border-radius:11px;}
+    input[type=text], input[type=number], input[type=month], input[type=search], input[type=date], select, input#newFamWa{font-size:16px; padding:11px 12px; border-radius:11px;}
     input[type=search]{max-width:none !important;}
     .btn{padding:12px 18px; font-size:14px; border-radius:12px;}
     .btn.small{padding:9px 13px; font-size:13px; border-radius:10px;}
@@ -589,6 +589,7 @@
   <button data-tab="honor">Slip Honor Tentor</button>
   <button data-tab="tagihan">Invoice Orang Tua</button>
   <button data-tab="calon">Calon Tentor</button>
+  <button data-tab="penilaian">Penilaian</button>
   <button data-tab="cadangan">Cadangan &amp; Sinkron</button>
 </nav>
 
@@ -612,6 +613,7 @@
     <button class="item" data-tab="keluarga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span>Orang Tua<span class="sub">Alamat keluarga</span></span></button>
     <button class="item" data-tab="kelas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5z"/><path d="M6 10v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg><span>Siswa &amp; Kelas<span class="sub">Tentor, siswa, tarif</span></span></button>
     <button class="item" data-tab="calon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21c1-4 3.8-6 7-6 1.2 0 2.3.3 3.3.8"/><path d="M18 14v6M15 17h6"/></svg><span>Calon Tentor<span class="sub">Pendaftar &amp; cari tentor cepat</span></span></button>
+    <button class="item" data-tab="penilaian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>Penilaian</button>
     <button class="item" data-tab="cadangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/></svg><span>Cadangan &amp; Sinkron<span class="sub">Unduh / muat cadangan</span></span></button>
     <div class="sep" id="installSep"></div>
     <button class="item" id="installAppBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/><path d="M10 18h4"/></svg><span>Pasang sebagai aplikasi<span class="sub">Ikon di layar HP, buka lebih cepat</span></span></button>
@@ -1802,7 +1804,7 @@
   // ---------- render helpers ----------
   function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 
-  const MORE_TABS = ['tentor','keluarga','kelas','calon','cadangan'];
+  const MORE_TABS = ['tentor','keluarga','kelas','calon','cadangan','penilaian'];
   function setActiveTab(tab){
     const changed = activeTab!==tab;
     activeTab = tab;
@@ -1919,6 +1921,7 @@
     else if(activeTab==='honor') renderHonor(view);
     else if(activeTab==='tagihan') renderTagihan(view);
     else if(activeTab==='calon') renderCalon(view);
+    else if(activeTab==='penilaian') renderPenilaian(view);
     else if(activeTab==='cadangan') renderCadangan(view);
   }
 
@@ -2569,7 +2572,7 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:14px;background:var(--danger-soft);border-color:var(--danger);">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang terkunci — buka kunci dulu lewat tab "Rekap Bulanan" sebelum menambah alamat/orang tua baru.</div>` : ''}
         <div class="form-grid">
           <div><label class="field-label">Alamat Orang Tua</label><input type="text" id="newFamAddr" placeholder="mis. Lamprit"></div>
-          <div><label class="field-label">No. WA Orang Tua (opsional)</label><input type="tel" id="newFamWa" inputmode="tel" placeholder="mis. 0812xxxxxxx"></div>
+          <div><label class="field-label">No. WA Orang Tua <span style="color:var(--danger);">* wajib</span></label><input type="tel" id="newFamWa" inputmode="tel" placeholder="mis. 0812xxxxxxx"><div id="newFamWaErr" style="display:none;color:var(--danger);font-size:13px;margin-top:6px;">Nomor WA orang tua wajib diisi dengan benar.</div></div>
         </div>
         <button class="btn" id="addFamBtn" style="margin-bottom:18px;">Tambah Alamat</button>
         <div class="row" style="margin-bottom:12px;">${searchInputHtml('searchFam','Cari kode atau alamat…', filters.keluarga)}</div>
@@ -2589,6 +2592,8 @@
                 <td>
                   <button class="icon-btn edit-btn edit-fam" data-id="${f.id}">Ubah</button>
                   <button class="icon-btn edit-btn wa-fam" data-id="${f.id}">No. WA</button>
+                  <button class="icon-btn edit-btn form-fam" data-id="${f.id}">Kirim Form</button>
+                  <button class="icon-btn edit-btn link-fam" data-id="${f.id}">Ganti Link</button>
                   <button class="icon-btn del-fam" data-id="${f.id}">Hapus</button>
                 </td>
               </tr>`;
@@ -2604,7 +2609,13 @@
       const alamat = document.getElementById('newFamAddr').value.trim();
       if(!alamat) return;
       const wa = document.getElementById('newFamWa').value.trim();
-      families.push(wa ? {id:uid(), kode:'', alamat, wa} : {id:uid(), kode:'', alamat});
+      const angka = wa.replace(/\D/g,'');
+      if(angka.length < 9 || angka.length > 15){
+        document.getElementById('newFamWaErr').style.display = 'block';
+        document.getElementById('newFamWa').focus();
+        return;
+      }
+      families.push({id:uid(), kode:'', alamat, wa});
       renumberFamilies();
       render();
       saveMaster('families');
@@ -2623,6 +2634,8 @@
         saveMaster('families');
       });
     });
+    view.querySelectorAll('.form-fam').forEach(btn=>{ btn.addEventListener('click', ()=>nilaiKirimForm(btn.dataset.id, btn)); });
+    view.querySelectorAll('.link-fam').forEach(btn=>{ btn.addEventListener('click', ()=>nilaiGantiLink(btn.dataset.id)); });
     view.querySelectorAll('.wa-fam').forEach(btn=>{
       btn.addEventListener('click', async ()=>{ await askFamilyWa(btn.dataset.id); render(); });
     });
@@ -2642,6 +2655,199 @@
         saveMaster('families','assignments');
       });
     });
+  }
+
+  // ---------- PENILAIAN ORANG TUA ----------
+  // Disimpan di koleksi baru (formNilai, nilaiKode, nilai, nilaiSudah);
+  // data les yang sudah ada (kv, absen, public) tidak diubah.
+  function nilaiAcak(){
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let out = '';
+    while(out.length < 16){
+      const b = crypto.getRandomValues(new Uint8Array(1))[0];
+      if(b < 248) out += abc[b % 62];
+    }
+    return out;
+  }
+  function nilaiLink(kode){ return location.origin + location.pathname + '?nilai=' + kode; }
+  function nilaiTentorRumah(fid, bulan){
+    const map = {};
+    assignments.filter(a=>a.familyId===fid && isActiveInMonth(a, bulan)).forEach(a=>{
+      const t = tentorById(a.tentorId);
+      if(!t) return;
+      if(!map[t.id]) map[t.id] = {id:t.id, nama:t.nama, kelas:[]};
+      map[t.id].kelas.push(childLabel(a) + (a.tingkatan ? ' · ' + a.tingkatan : ''));
+    });
+    return Object.values(map);
+  }
+  async function nilaiSiapkanLink(fid, gantiBaru){
+    const d = initFirebase();
+    const bulan = currentMonthStr();
+    const tentorList = nilaiTentorRumah(fid, bulan);
+    if(!tentorList.length) throw new Error('kosong');
+    const ref = d.collection('nilaiKode').doc(fid);
+    const snap = await ref.get();
+    const lama = snap.exists ? snap.data().kode : '';
+    const kode = (lama && !gantiBaru) ? lama : nilaiAcak();
+    const batch = d.batch();
+    batch.set(d.collection('formNilai').doc(kode), {familyId:fid, bulan, tentors:tentorList, tentorIds:tentorList.map(t=>t.id)});
+    batch.set(ref, {kode});
+    if(lama && lama!==kode) batch.delete(d.collection('formNilai').doc(lama));
+    await batch.commit();
+    return kode;
+  }
+  async function nilaiKirimForm(fid, btn){
+    if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
+    if(!familyWa(fid)){
+      alert('Isi dulu No. WA orang tua.');
+      if(await askFamilyWa(fid)){ render(); alert('Nomor disimpan. Tekan "Kirim Form" sekali lagi.'); }
+      return;
+    }
+    const win = window.open('', '_blank');
+    btn.disabled = true;
+    try{
+      const kode = await nilaiSiapkanLink(fid, false);
+      const wa = familyWa(fid);
+      const teks = `Assalamualaikum Ayah/Bunda 🙏\n\nMohon waktunya sebentar untuk menilai tentor les bulan ${monthLabel(currentMonthStr())}:\n${nilaiLink(kode)}\n\nTerima kasih 😊`;
+      const url = 'https://wa.me/' + (wa ? waNumber(wa) : '') + '?text=' + encodeURIComponent(teks);
+      if(win) win.location.href = url; else location.href = url;
+    }catch(e){
+      if(win) win.close();
+      alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Form gagal disiapkan. Cek koneksi dan aturan Firebase.');
+    }
+    btn.disabled = false;
+  }
+  async function nilaiGantiLink(fid){
+    if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
+    if(!confirm('Buat link baru untuk alamat ini? Link lama tidak bisa dipakai lagi.')) return;
+    try{ await nilaiSiapkanLink(fid, true); alert('Link baru sudah dibuat. Tekan "Kirim Form" untuk mengirimnya.'); }
+    catch(e){ alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Link gagal diganti.'); }
+  }
+
+  const NILAI_TANYA = [
+    'Apakah tentor datang tepat waktu?',
+    'Apakah tentor semangat mengajar?',
+    'Apakah anak paham dengan penjelasan tentornya?',
+    'Apakah tentor sopan?'
+  ];
+  const NILAI_WAJAH = [['😊','Bagus'],['😐','Cukup'],['😟','Kurang']];
+  const NILAI_BINTANG = ['','Sangat kurang','Kurang','Cukup','Bagus','Sangat bagus'];
+
+  let nilaiData = null, nilaiBulan = '', nilaiGagal = false;
+  async function nilaiMuat(bulan){
+    nilaiBulan = bulan; nilaiData = null; nilaiGagal = false;
+    try{
+      const snap = await initFirebase().collection('nilai').where('bulan','==',bulan).get();
+      if(nilaiBulan!==bulan) return;
+      nilaiData = snap.docs.map(x=>x.data());
+    }catch(e){ nilaiGagal = true; nilaiData = []; }
+    if(activeTab==='penilaian') render();
+  }
+  function renderPenilaian(view){
+    if(nilaiBulan!==currentMonth) nilaiMuat(currentMonth);
+    const box = el(`<div><h2 style="margin-bottom:16px;">Penilaian Orang Tua</h2>
+      <div class="row" style="margin-bottom:12px;">${monthPickerHtml()}<button class="btn secondary small" id="nilaiUlang">Muat Ulang</button></div>
+      <div id="nilaiIsi"></div></div>`);
+    view.appendChild(box);
+    bindMonthPicker();
+    document.getElementById('nilaiUlang').addEventListener('click', ()=>{ nilaiMuat(currentMonth); render(); });
+    const isi = document.getElementById('nilaiIsi');
+    if(nilaiData===null){ isi.appendChild(el('<div class="empty"><h3>Memuat…</h3></div>')); return; }
+    if(nilaiGagal){ isi.appendChild(el('<div class="empty"><h3>Gagal memuat</h3><p>Cek koneksi dan aturan Firebase.</p></div>')); return; }
+    if(!nilaiData.length){ isi.appendChild(el('<div class="empty"><h3>Belum ada penilaian bulan ini</h3></div>')); return; }
+    const grup = {};
+    nilaiData.forEach(n=>{ (grup[n.tentorId] = grup[n.tentorId] || []).push(n); });
+    const rata = (l)=>l.reduce((s,n)=>s+n.bintang,0)/l.length;
+    Object.keys(grup).sort((a,b)=>rata(grup[a])-rata(grup[b])).forEach(tid=>{
+      const l = grup[tid];
+      isi.appendChild(el(`<div style="border:1px solid #e5e7f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#fff;color:#141a33;">
+        <b>${esc(tentorName(tid))}</b> · ★ ${rata(l).toFixed(1).replace('.',',')} · ${l.length} penilaian
+        ${l.map(n=>`<div style="border-top:1px solid #eef0f6;margin-top:10px;padding-top:10px;font-size:13px;">
+          <b>${esc(familyName(n.familyId))}</b> · ${'★'.repeat(n.bintang)}
+          <div>${n.jawab.map((j,i)=>esc(['Tepat waktu','Semangat','Anak paham','Sopan'][i])+' '+NILAI_WAJAH[j][0]).join(' · ')}</div>
+          ${n.cerita ? `<div style="margin-top:4px;white-space:pre-wrap;">${esc(n.cerita)}</div>` : ''}
+        </div>`).join('')}
+      </div>`));
+    });
+  }
+
+  // Halaman orang tua (?nilai=KODE), tanpa login.
+  async function startNilaiMode(kode){
+    document.title = 'Penilaian Tentor — Les Private BNA';
+    const css = document.createElement('style');
+    css.textContent = `body{margin:0;padding:0;background:#f4f5fa;color:#141a33}.nf{max-width:480px;margin:0 auto;font-family:Inter,system-ui,sans-serif}.nf *{box-sizing:border-box}
+.nf-hd{background:#1a1740;color:#fff;padding:20px 18px}.nf-hd h1{font-size:23px;margin:0;color:#fff}.nf-hd p{font-size:16px;margin:6px 0 0;line-height:1.45;color:#dcdaf7}
+.nf-sc{padding:14px;display:flex;flex-direction:column;gap:14px}.nf-c{background:#fff;border:1px solid #e5e7f0;border-radius:14px;padding:16px}.nf h2{font-size:18px;margin:0 0 12px;line-height:1.35;color:#141a33}
+.nf-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nf button{font-family:inherit;cursor:pointer}.nf-o{border:2px solid #dfe2ec;background:#fff;color:#141a33;border-radius:12px;padding:10px 0;display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:16px;gap:4px}.nf-o span{font-size:30px}.nf-o.on{border-color:#5b5ef5;background:#ecebff;color:#3f3cc9}
+.nf-st{display:flex;justify-content:center;gap:6px}.nf-st button{border:0;background:none;padding:0 4px;font-size:44px;color:#d5d8e5}.nf-st button.on{color:#ffb800}.nf-lb{text-align:center;font-weight:600;font-size:16px;color:#3f3cc9;min-height:20px}
+.nf textarea{width:100%;min-height:120px;border:2px solid #dfe2ec;border-radius:12px;padding:12px;font:16px/1.45 Inter,system-ui,sans-serif;background:#fff;color:#141a33}
+.nf-note{font-size:15px;background:#fff4d6;color:#4a3a00;border-radius:12px;padding:12px 14px;line-height:1.5}
+.nf-btn{width:100%;min-height:56px;border:0;border-radius:12px;background:#5b5ef5;color:#fff;font-size:18px;font-weight:700}.nf-btn:disabled{opacity:.6}
+.nf-ok{min-height:56px;border-radius:12px;background:#e6f6ec;color:#137a3c;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center}`;
+    document.head.appendChild(css);
+    document.body.innerHTML = '<div class="nf" id="nf"></div>';
+    const root = document.getElementById('nf');
+    const kunci = '<div class="nf-note">🔒 Jawaban hanya dibaca admin, tidak dilihat tentor.</div>';
+    const layar = (sub, isi)=>{ root.innerHTML = `<div class="nf-hd"><h1>Penilaian Tentor</h1><p>${sub}</p></div><div class="nf-sc">${isi}</div>`; window.scrollTo(0,0); };
+    layar('Memuat…', '');
+    let form, sudah = {};
+    const d = initFirebase();
+    const idNilai = (tid)=>form.familyId + '_' + form.bulan + '_' + tid;
+    try{
+      if(!/^[A-Za-z0-9]{16}$/.test(kode)) throw new Error('kode');
+      const doc = await d.collection('formNilai').doc(kode).get();
+      if(!doc.exists) throw new Error('kode');
+      form = doc.data();
+      await Promise.all(form.tentors.map(async t=>{ sudah[t.id] = (await d.collection('nilaiSudah').doc(idNilai(t.id)).get()).exists; }));
+    }catch(e){
+      layar(e.message==='kode' ? 'Link ini sudah tidak berlaku.' : 'Halaman gagal dimuat.', `<div class="nf-note">${e.message==='kode' ? 'Silakan minta link baru ke admin.' : 'Periksa koneksi internet, lalu buka ulang link ini.'}</div>`);
+      return;
+    }
+    function daftar(){
+      const n = form.tentors.filter(t=>sudah[t.id]).length;
+      const semua = n===form.tentors.length;
+      layar(`Ayah/Bunda, ada <b>${form.tentors.length} tentor</b> yang mengajar di rumah bulan ${esc(monthLabel(form.bulan))}.`,
+        `<div class="nf-note">${semua ? 'Terima kasih, semua tentor sudah dinilai 🙏' : `Sudah dinilai <b>${n} dari ${form.tentors.length}</b>. Silakan nilai satu per satu.`}</div>`
+        + form.tentors.map((t,i)=>`<div class="nf-c"><h2>${esc(t.nama)}</h2><p style="margin:0 0 14px;font-size:16px;color:#4a5373;line-height:1.45">Mengajar ${t.kelas.map(esc).join('<br>Mengajar ')}</p>${sudah[t.id] ? '<div class="nf-ok">✓ Sudah dinilai</div>' : `<button class="nf-btn" data-i="${i}">Nilai ${esc(t.nama)}</button>`}</div>`).join('') + kunci);
+      root.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click', ()=>isi(form.tentors[+b.dataset.i])));
+    }
+    function isi(t){
+      const jawab = [null,null,null,null]; let bintang = 0;
+      layar(`Ayah/Bunda, bagaimana les bersama <b>${esc(t.nama)}</b> bulan ini?`,
+        NILAI_TANYA.map((q,i)=>`<div class="nf-c"><h2>${i+1}. ${q}</h2><div class="nf-g">${NILAI_WAJAH.map((w,j)=>`<button class="nf-o" data-q="${i}" data-j="${j}"><span>${w[0]}</span>${w[1]}</button>`).join('')}</div></div>`).join('')
+        + `<div class="nf-c"><h2 style="text-align:center">Nilai keseluruhan</h2><div class="nf-st">${[1,2,3,4,5].map(s=>`<button data-s="${s}" aria-label="${s} bintang">★</button>`).join('')}</div><div class="nf-lb" id="nfLb"></div></div>`
+        + `<div class="nf-c"><h2>5. Saran, Keluhan, dan Cerita Ayah/Bunda 💬</h2><textarea id="nfCerita" maxlength="1000" placeholder="Silakan ceritakan di sini, Ayah/Bunda. Masukan Anda sangat berarti 😊 (boleh dikosongkan)"></textarea></div>`
+        + kunci + '<div class="nf-note" id="nfErr" style="display:none;background:#fdecec;color:#b42318"></div><button class="nf-btn" id="nfKirim">Kirim Penilaian</button>'
+        + (form.tentors.length>1 ? '<button class="nf-btn" id="nfBack" style="background:#fff;color:#141a33;border:1px solid #e5e7f0">Kembali</button>' : ''));
+      root.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click', ()=>{
+        jawab[+b.dataset.q] = +b.dataset.j;
+        root.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x=>x.classList.toggle('on', x===b));
+      }));
+      root.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click', ()=>{
+        bintang = +b.dataset.s;
+        root.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on', +x.dataset.s<=bintang));
+        document.getElementById('nfLb').textContent = NILAI_BINTANG[bintang];
+      }));
+      const back = document.getElementById('nfBack');
+      if(back) back.addEventListener('click', daftar);
+      const kirim = document.getElementById('nfKirim');
+      kirim.addEventListener('click', async ()=>{
+        const err = document.getElementById('nfErr');
+        const salah = (msg)=>{ err.textContent = msg; err.style.display = 'block'; };
+        if(jawab.includes(null) || !bintang){ salah('Mohon jawab pertanyaan 1–4 dan beri bintang dulu ya.'); return; }
+        err.style.display = 'none'; kirim.disabled = true;
+        try{
+          const id = idNilai(t.id);
+          const waktu = new Date().toISOString();
+          const batch = d.batch();
+          batch.set(d.collection('nilai').doc(id), {kode, familyId:form.familyId, tentorId:t.id, bulan:form.bulan, jawab, bintang, cerita:document.getElementById('nfCerita').value.trim(), waktu});
+          batch.set(d.collection('nilaiSudah').doc(id), {waktu});
+          await batch.commit();
+          sudah[t.id] = true; daftar();
+        }catch(e){ kirim.disabled = false; salah('Belum terkirim. Periksa internet lalu coba lagi.'); }
+      });
+    }
+    if(form.tentors.length===1 && !sudah[form.tentors[0].id]) isi(form.tentors[0]); else daftar();
   }
 
   // ---------- SISWA & KELAS ----------
@@ -3489,10 +3695,11 @@
     if(snapLoadFailed){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return ''; }
     const f = familyById(fid) || (liveMaster.families||[]).find(x=>x.id===fid);
     const lama = familyWa(fid);
-    const input = prompt(`No. WA orang tua untuk alamat "${f?f.alamat:''}":\n(mis. 0812xxxxxxx — kosongkan untuk menghapus)`, lama);
+    const input = prompt(`No. WA orang tua untuk alamat "${f?f.alamat:''}":\n(wajib, mis. 0812xxxxxxx)`, lama);
     if(input===null) return '';
     const wa = input.trim();
-    if(wa && waNumber(wa).length < 10){ alert('Nomor WA sepertinya kurang lengkap. Coba cek lagi.'); return ''; }
+    if(!wa){ alert('Nomor WA wajib diisi. Nomor lama tidak diubah.'); return ''; }
+    if(waNumber(wa).length < 10){ alert('Nomor WA sepertinya kurang lengkap. Coba cek lagi.'); return ''; }
     if(wa!==lama) await setFamilyWa(fid, wa);
     return wa;
   }
@@ -3745,17 +3952,121 @@
   // yang gagal dibaca, cadangan dibatalkan — supaya tidak ada cadangan bolong.
   const BACKUP_SINGLE = ['tentors','families','assignments','counters','rekapLocked','honorVisible','absenMigrated','absenMonths'];
   const BACKUP_PREFIXES = ['sessions:','sessionsNoHonor:','sessionsAdj:','kehadiran:','payments:','honorPayments:','invoiceDl:','rekapSnapshot:'];
-  async function buildBackupObject(){
+  async function storeListPrefixStrict(prefix){
+    const d = initFirebase();
+    if(!d) return storeListPrefix(prefix);
+    const snap = await d.collection('kv')
+      .where(firebase.firestore.FieldPath.documentId(), '>=', prefix)
+      .where(firebase.firestore.FieldPath.documentId(), '<', prefix + '\uf8ff')
+      .get();
+    return snap.docs.map(doc=>doc.id);
+  }
+  function unduhTeks(teks, nama){
+    const url = URL.createObjectURL(new Blob([teks], {type:'application/json'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = nama; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }
+  // Salinan otomatis harian (tanpa foto & CV), maks. sekali sehari, simpan 7 hari.
+  // Tidak dibuat kalau data gagal dimuat atau kosong, supaya salinan bagus tidak tergeser.
+  let harianJalan = false;
+  async function cadanganHarianBuat(){
+    const d = initFirebase();
+    if(!d || !role || readFailure || snapLoadFailed || harianJalan) return;
+    if(!tentors.length || !families.length) return;
+    harianJalan = true;
+    try{
+      const col = d.collection('cadanganHarian');
+      const hari = todayStr();
+      if(!(await col.doc(hari).get()).exists){
+        const teks = JSON.stringify(await buildBackupObject(true));
+        const bagian = [];
+        for(let i=0; i<teks.length;){
+          let j = Math.min(i+250000, teks.length);
+          const c = teks.charCodeAt(j-1);
+          if(c>=0xD800 && c<=0xDBFF) j++;
+          bagian.push(teks.slice(i,j)); i = j;
+        }
+        for(let i=0;i<bagian.length;i++) await col.doc(hari+'_'+i).set({isi:bagian[i]});
+        // penanda ditulis paling akhir: salinan setengah jadi tidak dianggap ada
+        await col.doc(hari).set({utama:true, tanggal:hari, bagian:bagian.length});
+        const lama = (await col.where('utama','==',true).get()).docs.map(x=>x.data())
+          .sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(7);
+        for(const m of lama){
+          await col.doc(m.tanggal).delete();
+          for(let i=0;i<m.bagian;i++) await col.doc(m.tanggal+'_'+i).delete();
+        }
+        if(activeTab==='cadangan') render();
+      }
+    }catch(e){ console.warn('Salinan harian gagal', e); }
+    harianJalan = false;
+  }
+  async function cadanganHarianTampil(){
+    const box = document.getElementById('cadHarian');
+    const d = initFirebase();
+    if(!box || !d) return;
+    try{
+      const list = (await d.collection('cadanganHarian').where('utama','==',true).get()).docs.map(x=>x.data())
+        .sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+      box.innerHTML = '<b>Salinan otomatis harian</b> (7 hari terakhir, tanpa foto &amp; CV)'
+        + (list.length ? list.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;"><span>${esc(m.tanggal)}</span><button class="btn secondary small" data-hari="${esc(m.tanggal)}">Unduh</button></div>`).join('')
+          : '<div style="margin-top:8px;">Belum ada salinan.</div>');
+      box.querySelectorAll('[data-hari]').forEach(b=>b.addEventListener('click', async ()=>{
+        const m = list.find(x=>x.tanggal===b.dataset.hari);
+        try{
+          let teks = '';
+          for(let i=0;i<m.bagian;i++) teks += (await d.collection('cadanganHarian').doc(m.tanggal+'_'+i).get()).data().isi;
+          JSON.parse(teks);
+          unduhTeks(teks, `salinan-harian-${m.tanggal}.json`);
+        }catch(e){ alert('Gagal mengunduh salinan. Coba lagi.'); }
+      }));
+    }catch(e){ box.textContent = 'Salinan otomatis harian belum aktif (cek koneksi dan aturan Firebase).'; }
+  }
+  // CV & sertifikat: file terpisah, disusun per dokumen supaya tidak memberatkan memori.
+  async function unduhBerkasCalon(btn){
+    btn.disabled = true;
+    try{
+      const docs = (await initFirebase().collection('calonBerkas').get()).docs;
+      const potong = ['{"version":3,"exportedAt":'+JSON.stringify(new Date().toISOString())+',"data":{"koleksi:calonBerkas":{'];
+      docs.forEach((x,i)=>potong.push((i?',':'')+JSON.stringify(x.id)+':'+JSON.stringify(x.data())));
+      potong.push('}}}');
+      const url = URL.createObjectURL(new Blob(potong, {type:'application/json'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = `cadangan-cv-sertifikat-${todayStr()}.json`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    }catch(e){ alert('Gagal mengunduh CV & sertifikat. Coba lagi.'); }
+    btn.disabled = false;
+  }
+  // Sebelum menimpa data, simpan dulu kondisi sekarang ke file.
+  async function amankanSebelumPulih(){
+    if(writeBlocked()) return false;
+    try{
+      unduhTeks(JSON.stringify(await buildBackupObject()), `sebelum-dipulihkan-${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`);
+      return true;
+    }catch(e){ alert('Data sekarang gagal diamankan, jadi pemulihan dibatalkan. Tidak ada yang diubah.'); return false; }
+  }
+  const BACKUP_KOLEKSI = ['calonBerkas','nilai','nilaiSudah','nilaiKode','formNilai'];
+  async function buildBackupObject(ringan){
     const data = {};
     for(const k of BACKUP_SINGLE) data[k] = await storeGetStrict(k);
     for(const p of BACKUP_PREFIXES){
-      const keys = await storeListPrefix(p);
+      const keys = await storeListPrefixStrict(p);
       for(const k of keys) data[k] = await storeGetStrict(k);
     }
     // Absen (satu dokumen per absen) disimpan per bulan: 'absen:<bulan>' = daftar absen.
     for(const m of await absenMonthsList()) data['absen:'+m] = await absenListMonth(m);
     // Data calon tentor (beserta fotonya)
-    if(calonCol()){ const sn = await calonCol().get(); data['calonTentor'] = sn.docs.map(x=>x.data()); }
+    if(!ringan && calonCol()){ const sn = await calonCol().get(); data['calonTentor'] = sn.docs.map(x=>x.data()); }
+    // CV/sertifikat calon tentor dan penilaian orang tua: 'koleksi:<nama>' = {id: isi}.
+    // PIN Owner sengaja tidak ikut.
+    if(initFirebase()){
+      for(const nama of BACKUP_KOLEKSI){
+        if(nama==='calonBerkas') continue; // besar: diunduh terpisah
+        const sn = await initFirebase().collection(nama).get();
+        data['koleksi:'+nama] = Object.fromEntries(sn.docs.map(x=>[x.id, x.data()]));
+      }
+    }
+    if(readFailure) throw new Error('baca');
     return { version:3, exportedAt:new Date().toISOString(), data };
   }
 
@@ -3868,6 +4179,41 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Salinan otomatis harian: hanya admin.
+    match /cadanganHarian/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Penilaian orang tua (link ?nilai=KODE, tanpa login).
+    match /formNilai/{kode} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+    match /nilaiKode/{id} {
+      allow read, write: if isAdmin();
+    }
+    function nilaiValid(id) {
+      let d = request.resource.data;
+      let f = get(/databases/$(database)/documents/formNilai/$(d.kode)).data;
+      return d.keys().hasOnly(['kode','familyId','tentorId','bulan','jawab','bintang','cerita','waktu'])
+        &amp;&amp; id == d.familyId + '_' + d.bulan + '_' + d.tentorId
+        &amp;&amp; d.bulan == f.bulan &amp;&amp; d.familyId == f.familyId &amp;&amp; d.tentorId in f.tentorIds
+        &amp;&amp; d.jawab is list &amp;&amp; d.jawab.size() == 4 &amp;&amp; d.jawab.hasOnly([0,1,2])
+        &amp;&amp; d.bintang is int &amp;&amp; d.bintang &gt;= 1 &amp;&amp; d.bintang &lt;= 5
+        &amp;&amp; d.cerita is string &amp;&amp; d.cerita.size() &lt;= 1000
+        &amp;&amp; d.waktu is string &amp;&amp; d.waktu.size() &lt;= 40;
+    }
+    // Orang tua hanya bisa mengirim sekali; membaca/memulihkan hanya admin.
+    match /nilai/{id} {
+      allow create: if isAdmin() || nilaiValid(id);
+      allow read, update, delete: if isAdmin();
+    }
+    match /nilaiSudah/{id} {
+      allow get: if true;
+      allow create: if isAdmin() || existsAfter(/databases/$(database)/documents/nilai/$(id));
+      allow update, delete: if isAdmin();
+    }
+
     // Ringkasan untuk halaman absen tentor (ditulis oleh aplikasi admin).
     match /public/{docId} {
       allow read: if true;
@@ -3953,12 +4299,14 @@ service cloud.firestore {
               <div>
                 <label class="field-label">Unduh semua data sebagai file cadangan</label>
                 <button class="btn" id="downloadBackupBtn">Unduh Cadangan (.json)</button>
+                <button class="btn secondary" id="downloadBerkasBtn" style="margin-top:8px;">Unduh CV &amp; Sertifikat</button>
               </div>
               <div>
                 <label class="field-label">Muat data dari file cadangan</label>
                 <input type="file" id="restoreBackupInput" accept="application/json,.json">
               </div>
             </div>
+            <div id="cadHarian" style="margin-top:16px;"></div>
           </div>
         </div>
       </div>
@@ -4051,6 +4399,9 @@ service cloud.firestore {
       render();
     });
 
+    cadanganHarianTampil();
+
+    document.getElementById('downloadBerkasBtn').addEventListener('click', (e)=>unduhBerkasCalon(e.currentTarget));
     document.getElementById('downloadBackupBtn').addEventListener('click', async ()=>{
       let data;
       try{ data = await buildBackupObject(); }
@@ -4073,6 +4424,8 @@ service cloud.firestore {
         catch(err){ alert('File ini bukan file cadangan yang valid.'); return; }
         if(data.version===3 && data.data){
           if(!confirm('Memuat cadangan ini akan menimpa semua data yang ada sekarang. Lanjutkan?')) return;
+          if(!(await amankanSebelumPulih())) return;
+          try{
           for(const k of Object.keys(data.data)){
             const v = data.data[k];
             if(v===null || v===undefined) continue;
@@ -4080,13 +4433,23 @@ service cloud.firestore {
               if(Array.isArray(v) && calonCol()){ for(const c of v){ if(c && c.id) await calonCol().doc(c.id).set(c); } calonState='idle'; }
               continue;
             }
+            if(k.indexOf('koleksi:')===0){
+              const nama = k.slice(8);
+              if(BACKUP_KOLEKSI.includes(nama) && initFirebase()){
+                try{ for(const [id, isiDoc] of Object.entries(v)) await initFirebase().collection(nama).doc(id).set(isiDoc); }
+                catch(err){ alert('Sebagian cadangan gagal dimuat. Cek koneksi dan aturan Firebase, lalu ulangi.'); return; }
+                nilaiBulan = '';
+              }
+              continue;
+            }
             if(k.indexOf('absen:')===0){
               const m = k.slice(6);
               if(Array.isArray(v) && v.length) await absenPutMany(v.map(r=>Object.assign({}, r, {bulan:m})));
             } else {
-              await storeSet(k, v);
+              await storeSetStrict(k, v);
             }
           }
+          }catch(err){ alert('Sebagian cadangan gagal dimuat. Cek koneksi lalu ulangi. Kondisi sebelumnya ada di file "sebelum-dipulihkan".'); return; }
           try{ await migrateLegacyAbsen(); }catch(e){}
           await loadCore();
           await loadSessions(currentMonth);
@@ -4100,6 +4463,7 @@ service cloud.firestore {
           alert('File ini bukan file cadangan yang valid.'); return;
         }
         if(!confirm('Memuat cadangan ini akan menimpa semua data yang ada sekarang. Lanjutkan?')) return;
+          if(!(await amankanSebelumPulih())) return;
         await storeSet('tentors', data.tentors||[]);
         await storeSet('families', data.families||[]);
         await storeSet('assignments', data.assignments||[]);
@@ -4367,7 +4731,7 @@ service cloud.firestore {
   // pendaftar). Publik hanya boleh MENGIRIM pendaftaran; membaca, mengubah
   // status, dan menghapus hanya admin (lihat Rules Firestore).
   // =====================================================================
-  const CALON_MAPEL = ['Matematika','Bahasa Inggris','IPA','Fisika','Kimia','Biologi','Bahasa Indonesia','IPS','Bahasa Arab','Calistung (Baca Tulis Hitung)','Mengaji','Semua Mapel SD','TOEFL','IELTS','Ekonomi'];
+  const CALON_MAPEL = ['Matematika','Bahasa Inggris','IPA','Fisika','Kimia','Biologi','Bahasa Indonesia','IPS','Bahasa Arab','Calistung (Baca Tulis Hitung)','Mengaji','Semua Mapel SD','TOEFL','IELTS','Ekonomi','Tahfidz','TKA','English Speaking'];
   const CALON_KURIKULUM = ['Nasional (Merdeka / K13)','Cambridge','IB (International Baccalaureate)'];
   const KUR_PREFIX = 'Kurikulum ';
   const hasKur = (c,k)=> (c.kurikulum||[]).includes(k) || (c.mapel||[]).includes(KUR_PREFIX+k);
@@ -5010,6 +5374,7 @@ service cloud.firestore {
     await ensureSnapshotsOnce();
     render();
     scheduleAbsenViewSync();
+    cadanganHarianBuat();
   }
 
   // Login Admin sungguhan lewat Firebase Authentication (email+password),
@@ -5110,6 +5475,10 @@ service cloud.firestore {
       }
     }catch(e){}
     const absenToken = urlParams.get('k') || '';
+    if(urlParams.get('nilai')){
+      await startNilaiMode(urlParams.get('nilai'));
+      return;
+    }
     if(urlParams.get('daftar')){
       await startDaftarMode();
       return;
@@ -5152,6 +5521,7 @@ service cloud.firestore {
           await ensureSnapshotsOnce();
           render();
           scheduleAbsenViewSync();
+          cadanganHarianBuat();
         } else {
           role = null;
           updateRoleBadge();
