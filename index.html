@@ -3205,7 +3205,8 @@
 .nf textarea{width:100%;min-height:120px;border:2px solid #dfe2ec;border-radius:12px;padding:12px;font:16px/1.45 Inter,system-ui,sans-serif;background:#fff;color:#141a33}
 .nf-note{font-size:15px;background:#fff4d6;color:#4a3a00;border-radius:12px;padding:12px 14px;line-height:1.5}
 .nf-btn{width:100%;min-height:56px;border:0;border-radius:12px;background:#5b5ef5;color:#fff;font-size:18px;font-weight:700}.nf-btn:disabled{opacity:.6}
-.nf-ok{min-height:56px;border-radius:12px;background:#e6f6ec;color:#137a3c;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center}`;
+.nf-ok{min-height:56px;border-radius:12px;background:#e6f6ec;color:#137a3c;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center}
+.nf-q{font-size:16px;font-weight:600;margin:14px 0 8px;line-height:1.35}.nf-q+.nf-g .nf-o span{font-size:24px}.nf-link{border:0;background:none;color:#3f3cc9;font-size:15px;font-weight:600;display:block;margin:4px auto 0;padding:10px}.nf [hidden]{display:none}`;
     document.head.appendChild(css);
     document.body.innerHTML = '<div class="nf" id="nf"></div>';
     const root = document.getElementById('nf');
@@ -3224,6 +3225,66 @@
     }catch(e){
       layar(e.message==='kode' ? 'Link ini sudah tidak berlaku.' : 'Halaman gagal dimuat.', `<div class="nf-note">${e.message==='kode' ? 'Silakan minta link baru ke admin.' : 'Periksa koneksi internet, lalu buka ulang link ini.'}</div>`);
       return;
+    }
+    // 4 tentor atau lebih: semua di satu halaman, cukup ketuk bintang.
+    // Pertanyaan rinci hanya muncul kalau bintang 1–3.
+    function cepat(){
+      const sisa = form.tentors.filter(t=>!sudah[t.id]);
+      if(!sisa.length){ daftar(); return; }
+      const isian = {};
+      sisa.forEach(t=>{ isian[t.id] = {bintang:0, jawab:[null,null,null,null]}; });
+      const n = form.tentors.length - sisa.length;
+      layar(`Ayah/Bunda, ada <b>${form.tentors.length} tentor</b> yang mengajar di rumah bulan ${esc(monthLabel(form.bulan))}.`,
+        `<div class="nf-note">⭐ Cukup <b>ketuk bintang</b> untuk tiap tentor, lalu tekan Kirim di bawah.${n ? `<br>Sudah dinilai <b>${n} dari ${form.tentors.length}</b>.` : ''}</div>`
+        + form.tentors.map(t=>`<div class="nf-c" data-t="${esc(t.id)}"><h2 style="margin-bottom:4px">${esc(misNama(t.nama))}</h2><p style="margin:0 0 8px;font-size:15px;color:#4a5373;line-height:1.45">${t.kelas.map(esc).join('<br>')}</p>${sudah[t.id] ? '<div class="nf-ok">✓ Sudah dinilai</div>' : `<div class="nf-st">${[1,2,3,4,5].map(s=>`<button data-s="${s}" aria-label="${s} bintang">★</button>`).join('')}</div><div class="nf-lb"></div>
+          <div class="nf-rinci" hidden>${NILAI_TANYA.map((q,i)=>`<div class="nf-q">${i+1}. ${q}</div><div class="nf-g">${NILAI_WAJAH.map((w,j)=>`<button class="nf-o" data-q="${i}" data-j="${j}"><span>${w[0]}</span>${w[1]}</button>`).join('')}</div>`).join('')}</div>
+          <button class="nf-link" hidden>+ Tulis pesan (boleh dikosongkan)</button>
+          <textarea maxlength="1000" hidden style="margin-top:10px" placeholder="Saran, keluhan, atau cerita Ayah/Bunda 💬"></textarea>`}</div>`).join('')
+        + kunci + '<div class="nf-note" id="nfErr" style="display:none;background:#fdecec;color:#b42318"></div><button class="nf-btn" id="nfKirim">Kirim Penilaian</button>');
+      const kartu = (id)=>[...root.querySelectorAll('[data-t]')].find(c=>c.dataset.t===id);
+      const kirim = document.getElementById('nfKirim');
+      sisa.forEach(t=>{
+        const c = kartu(t.id), x = isian[t.id];
+        const rinci = c.querySelector('.nf-rinci'), teks = c.querySelector('textarea'), tambah = c.querySelector('.nf-link');
+        c.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click', ()=>{
+          x.bintang = +b.dataset.s;
+          c.querySelectorAll('[data-s]').forEach(y=>y.classList.toggle('on', +y.dataset.s<=x.bintang));
+          c.querySelector('.nf-lb').textContent = NILAI_BINTANG[x.bintang];
+          const rendah = x.bintang<=3;
+          rinci.hidden = !rendah;
+          if(rendah) teks.hidden = false;
+          tambah.hidden = rendah || !teks.hidden;
+          kirim.textContent = `Kirim Penilaian (${sisa.filter(s=>isian[s.id].bintang).length} tentor)`;
+        }));
+        c.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click', ()=>{
+          x.jawab[+b.dataset.q] = +b.dataset.j;
+          c.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(y=>y.classList.toggle('on', y===b));
+        }));
+        tambah.addEventListener('click', ()=>{ teks.hidden = false; tambah.hidden = true; teks.focus(); });
+      });
+      kirim.addEventListener('click', async ()=>{
+        const err = document.getElementById('nfErr');
+        const salah = (msg)=>{ err.textContent = msg; err.style.display = 'block'; };
+        const diisi = sisa.filter(t=>isian[t.id].bintang && !sudah[t.id]);
+        if(!diisi.length){ salah('Mohon ketuk bintang minimal untuk 1 tentor ya.'); return; }
+        const kurang = diisi.find(t=>isian[t.id].bintang<=3 && isian[t.id].jawab.includes(null));
+        if(kurang){ salah(`Mohon jawab pertanyaan 1–4 untuk ${misNama(kurang.nama)} dulu ya.`); kartu(kurang.id).scrollIntoView({behavior:'smooth'}); return; }
+        err.style.display = 'none'; kirim.disabled = true;
+        try{
+          // satu per satu, supaya yang sudah terkirim tetap tersimpan kalau internet putus
+          for(const t of diisi){
+            const x = isian[t.id], id = idNilai(t.id), waktu = new Date().toISOString();
+            const batch = d.batch();
+            batch.set(d.collection('nilai').doc(id), {kode, familyId:form.familyId, tentorId:t.id, bulan:form.bulan, jawab:x.bintang<=3 ? x.jawab : [], bintang:x.bintang, cerita:kartu(t.id).querySelector('textarea').value.trim(), waktu});
+            batch.set(d.collection('nilaiSudah').doc(id), {waktu});
+            await batch.commit();
+            sudah[t.id] = true;
+            kartu(t.id).querySelectorAll('.nf-st,.nf-lb,.nf-rinci,.nf-link,textarea').forEach(e=>e.remove());
+            kartu(t.id).insertAdjacentHTML('beforeend', '<div class="nf-ok">✓ Sudah dinilai</div>');
+          }
+          cepat();
+        }catch(e){ kirim.disabled = false; salah('Belum semua terkirim. Periksa internet lalu tekan Kirim lagi.'); }
+      });
     }
     function daftar(){
       const n = form.tentors.filter(t=>sudah[t.id]).length;
@@ -3269,7 +3330,8 @@
         }catch(e){ kirim.disabled = false; salah('Belum terkirim. Periksa internet lalu coba lagi.'); }
       });
     }
-    if(form.tentors.length===1 && !sudah[form.tentors[0].id]) isi(form.tentors[0]); else daftar();
+    if(form.tentors.length>=4) cepat();
+    else if(form.tentors.length===1 && !sudah[form.tentors[0].id]) isi(form.tentors[0]); else daftar();
   }
 
   // ---------- SISWA & KELAS ----------
@@ -4651,7 +4713,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['kode','familyId','tentorId','bulan','jawab','bintang','cerita','waktu'])
         &amp;&amp; id == d.familyId + '_' + d.bulan + '_' + d.tentorId
         &amp;&amp; d.bulan == f.bulan &amp;&amp; d.familyId == f.familyId &amp;&amp; d.tentorId in f.tentorIds
-        &amp;&amp; d.jawab is list &amp;&amp; d.jawab.size() == 4 &amp;&amp; d.jawab.hasOnly([0,1,2])
+        &amp;&amp; d.jawab is list &amp;&amp; (d.jawab.size() == 4 || (d.jawab.size() == 0 &amp;&amp; d.bintang &gt;= 4)) &amp;&amp; d.jawab.hasOnly([0,1,2])
         &amp;&amp; d.bintang is int &amp;&amp; d.bintang &gt;= 1 &amp;&amp; d.bintang &lt;= 5
         &amp;&amp; d.cerita is string &amp;&amp; d.cerita.size() &lt;= 1000
         &amp;&amp; d.waktu is string &amp;&amp; d.waktu.size() &lt;= 40;
