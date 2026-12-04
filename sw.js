@@ -4,11 +4,11 @@
 //   berubah, aplikasi menampilkan tombol "Versi baru tersedia".
 // - Pustaka (Firebase, font, html2canvas) & ikon: disimpan di HP.
 // - Data (Firestore) TIDAK pernah disimpan di sini — selalu dari Firebase.
-const CACHE = 'bna-app-v9';
+const CACHE = 'bna-app-v10';
 const CORE = ['./', './index.html', './manifest.json', './manifest-absen.json', './icon-192.png', './icon-512.png', './icon-absen-192.png', './icon-absen-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).catch(() => {}).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
