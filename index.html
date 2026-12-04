@@ -2936,6 +2936,34 @@
     await batch.commit();
     return kode;
   }
+  const pesanUndangan = link => `Assalamualaikum Ayah/Bunda 🙏\n\nSemoga Ayah/Bunda sekeluarga selalu sehat. Dengan segala hormat, kami mohon kesediaan Ayah/Bunda meluangkan waktu sebentar untuk menilai les bulan ini. Masukan Ayah/Bunda sangat berarti bagi kami, agar ananda belajar semakin nyaman 😊\n\nMohon diisi melalui link ini ya:\n${link}\n\nTerima kasih banyak atas kepercayaannya 🤍\nLes Private BNA`;
+  // Gambar undangan (sama untuk semua rumah; link pribadi ada di teks pesan).
+  let undanganFile = null;
+  async function gambarUndangan(){
+    if(undanganFile) return undanganFile;
+    try{ await Promise.all(['700 60px Poppins','600 40px Poppins','400 38px Inter','600 36px Inter'].map(f=>document.fonts.load(f))); }catch(e){}
+    const logo = await new Promise(ok=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = ()=>ok(null); i.src = LOGO_DATA_URI; });
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+    const g = c.getContext('2d');
+    const kotak = (x,y,w,h,r,warna)=>{ g.fillStyle = warna; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); g.fill(); };
+    const tulis = (t,y,huruf,warna)=>{ g.font = huruf; g.fillStyle = warna; g.textAlign = 'center'; g.fillText(t,540,y); };
+    g.fillStyle = '#1a1740'; g.fillRect(0,0,1080,1080);
+    kotak(446,56,188,188,44,'#ffffff');
+    if(logo){ const k = Math.min(150/logo.width, 150/logo.height); g.drawImage(logo, 540-logo.width*k/2, 150-logo.height*k/2, logo.width*k, logo.height*k); }
+    tulis('Les Private BNA', 326, '700 62px Poppins, sans-serif', '#ffffff');
+    kotak(60,376,960,550,48,'#ffffff');
+    tulis('Assalamualaikum, Ayah/Bunda 🙏', 476, '600 44px Poppins, sans-serif', '#4a46c9');
+    tulis('Bagaimana les bulan ini?', 584, '700 62px Poppins, sans-serif', '#141a33');
+    tulis('★ ★ ★ ★ ★', 716, '400 106px sans-serif', '#ffb800');
+    tulis('Cukup sebentar saja 😊', 792, '600 40px Inter, sans-serif', '#3d4566');
+    kotak(220,826,640,70,35,'#fff4d6');
+    tulis('🔒 Hanya dibaca admin', 873, '600 34px Inter, sans-serif', '#4a3a00');
+    tulis('Ketuk link untuk mengisi 👇', 1018, '600 44px Poppins, sans-serif', '#ffffff');
+    const blob = await new Promise((ok,gagal)=>c.toBlob(x=>x ? ok(x) : gagal(new Error('gambar')), 'image/jpeg', 0.92));
+    undanganFile = new File([blob], 'Undangan Penilaian - Les Private BNA.jpg', {type:'image/jpeg'});
+    return undanganFile;
+  }
+  const undanganSiap = {};   // fid → teks, kalau HP minta ketuk ulang
   async function nilaiKirimForm(fid, btn){
     if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
     if(!familyWa(fid)){
@@ -2943,24 +2971,38 @@
       if(await askFamilyWa(fid)){ render(); alert('Nomor disimpan. Tekan "Kirim Form" sekali lagi.'); }
       return;
     }
-    const win = window.open('', '_blank');
-    btn.disabled = true;
+    // HP: bagikan gambar + teks. Laptop/APK: unduh gambar lalu buka chat orang tua.
+    let bisaShare = false;
+    try{ bisaShare = !!(navigator.canShare && navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})); }catch(e){}
+    const win = bisaShare ? null : window.open('', '_blank');
+    const awal = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Menyiapkan…';
     try{
-      const kode = await nilaiSiapkanLink(fid, false);
-      const wa = familyWa(fid);
-      const teks = `Assalamualaikum Ayah/Bunda 🙏\n\nMohon waktunya sebentar untuk menilai tentor les bulan ${monthLabel(currentMonthStr())}:\n${nilaiLink(kode)}\n\nTerima kasih 😊`;
-      const url = 'https://wa.me/' + (wa ? waNumber(wa) : '') + '?text=' + encodeURIComponent(teks);
+      const teks = undanganSiap[fid] || pesanUndangan(nilaiLink(await nilaiSiapkanLink(fid, false)));
+      let file = null;
+      try{ file = await gambarUndangan(); }catch(e){ console.warn('Gambar undangan gagal', e); }
+      btn.disabled = false; btn.textContent = awal;
+      if(bisaShare && file){
+        try{ await navigator.share({files:[file], text:teks}); delete undanganSiap[fid]; return; }
+        catch(err){
+          if(err && err.name==='AbortError'){ delete undanganSiap[fid]; return; }
+          if(err && err.name==='NotAllowedError'){ undanganSiap[fid] = teks; btn.textContent = '📤 Ketuk lagi untuk bagikan'; return; }
+        }
+      }
+      delete undanganSiap[fid];
+      const url = 'https://wa.me/' + waNumber(familyWa(fid)) + '?text=' + encodeURIComponent(teks);
       if(win) win.location.href = url; else location.href = url;
+      if(file) downloadBlob(file, file.name);
     }catch(e){
       if(win) win.close();
+      btn.disabled = false; btn.textContent = awal;
       alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Form gagal disiapkan. Cek koneksi dan aturan Firebase.');
     }
-    btn.disabled = false;
   }
   async function nilaiGantiLink(fid){
     if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
     if(!confirm('Buat link baru untuk alamat ini? Link lama tidak bisa dipakai lagi.')) return;
-    try{ await nilaiSiapkanLink(fid, true); alert('Link baru sudah dibuat. Tekan "Kirim Form" untuk mengirimnya.'); }
+    try{ await nilaiSiapkanLink(fid, true); delete undanganSiap[fid]; alert('Link baru sudah dibuat. Tekan "Kirim Form" untuk mengirimnya.'); }
     catch(e){ alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Link gagal diganti.'); }
   }
 
