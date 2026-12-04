@@ -4664,7 +4664,7 @@ service cloud.firestore {
     match /nilaiSudah/{id} {
       allow get: if true;
       allow create: if isAdmin() || existsAfter(/databases/$(database)/documents/nilai/$(id));
-      allow update, delete: if isAdmin();
+      allow list, update, delete: if isAdmin();
     }
 
     // Ringkasan untuk halaman absen tentor (ditulis oleh aplikasi admin).
