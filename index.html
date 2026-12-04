@@ -4387,7 +4387,7 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
         <p class="ket" style="color:var(--ink-soft); margin:8px 0 14px;">Total biaya les untuk ${monthLabel(currentMonth)}, digabung per keluarga — jika satu rumah punya 2–3 anak, semuanya masuk ke satu invoice yang sama.</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchTagihan','Cari kode, alamat, nama anak, atau nama tentor…', filters.tagihan)}</div>
-        ${pilahBayarHtml('tagihan', familyIds.filter(f=>!payments[f]).length, familyIds.filter(f=>!!payments[f]).length, isOwner())}
+        ${pilahBayarHtml('tagihan', familyIds.filter(f=>!payments[f]).length, familyIds.filter(f=>!!payments[f]).length, true)}
         <div class="daftar-bayar">
         <section class="bagian-belum">
         <h3 style="margin:4px 0 10px; color:var(--danger); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Belum Bayar</span><span class="num" id="tagihanUnpaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
