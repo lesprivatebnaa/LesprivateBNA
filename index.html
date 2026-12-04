@@ -621,6 +621,7 @@
   .group-head{background:#fff;}
   .group-body{border-top:1px solid var(--line);}
   .ringkas{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;}
+  .ringkas .bd-box small{display:block; font-size:13.5px; font-weight:700; color:var(--ink); margin-top:2px;}
   .pilah{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
   .pilah button{font:inherit; font-weight:600; font-size:13px; padding:9px 15px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink-soft); cursor:pointer;}
   .pilah button.aktif{background:#141a33; border-color:#141a33; color:#fff;}
@@ -4109,9 +4110,9 @@
 
   // Pilihan tampilan Belum/Sudah/Semua (hanya tampilan, tidak mengubah data).
   const saringBayar = {honor:'belum', tagihan:'belum'};
-  function pilahBayarHtml(jenis, nBelum, nSudah){
+  function pilahBayarHtml(jenis, nBelum, nSudah, pakaiNominal){
     const aktif = filters[jenis].trim() ? 'semua' : saringBayar[jenis];
-    return `<div class="ringkas"><div class="bd-box"><span>Belum bayar</span><b style="color:var(--danger)">${nBelum}</b></div><div class="bd-box"><span>Sudah bayar</span><b style="color:var(--success)">${nSudah}</b></div></div>
+    return `<div class="ringkas"><div class="bd-box"><span>Belum bayar</span><b style="color:var(--danger)">${nBelum}</b>${pakaiNominal?'<small class="num" id="nominalBelum">Rp0</small>':''}</div><div class="bd-box"><span>Sudah bayar</span><b style="color:var(--success)">${nSudah}</b>${pakaiNominal?'<small class="num" id="nominalSudah">Rp0</small>':''}</div></div>
       <div class="pilah">${[['belum','Belum bayar'],['sudah','Sudah bayar'],['semua','Semua']].map(([k,t])=>`<button type="button" data-pilah="${k}" class="${aktif===k?'aktif':''}">${t}</button>`).join('')}</div>`;
   }
   function pasangPilah(view, jenis){
@@ -4383,7 +4384,7 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:10px;">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang <b>terkunci</b> — data tentor/alamat/kelas tidak bisa ditambah/diubah/dihapus, tapi angka di bawah ini tetap live mengikuti absen tentor. Buka kuncinya lewat tab "Rekap Bulanan" kalau perlu mengubah data master.</div>` : ''}
         <p class="ket" style="color:var(--ink-soft); margin:8px 0 14px;">Total biaya les untuk ${monthLabel(currentMonth)}, digabung per keluarga — jika satu rumah punya 2–3 anak, semuanya masuk ke satu invoice yang sama.</p>
         <div class="row" style="margin-bottom:16px;">${searchInputHtml('searchTagihan','Cari kode, alamat, nama anak, atau nama tentor…', filters.tagihan)}</div>
-        ${pilahBayarHtml('tagihan', familyIds.filter(f=>!payments[f]).length, familyIds.filter(f=>!!payments[f]).length)}
+        ${pilahBayarHtml('tagihan', familyIds.filter(f=>!payments[f]).length, familyIds.filter(f=>!!payments[f]).length, isOwner())}
         <div class="daftar-bayar">
         <section class="bagian-belum">
         <h3 style="margin:4px 0 10px; color:var(--danger); display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><span>Belum Bayar</span><span class="num" id="tagihanUnpaidTotal" style="font-size:15px;${isOwner()?'':'display:none;'}">Rp0</span></h3>
@@ -4427,6 +4428,10 @@
     const paidHeader = document.getElementById('tagihanPaidTotal');
     if(unpaidHeader) unpaidHeader.textContent = rupiah(totalUnpaid);
     if(paidHeader) paidHeader.textContent = rupiah(totalPaid);
+    const nomBelum = document.getElementById('nominalBelum');
+    const nomSudah = document.getElementById('nominalSudah');
+    if(nomBelum) nomBelum.textContent = rupiah(totalUnpaid);
+    if(nomSudah) nomSudah.textContent = rupiah(totalPaid);
 
     function buildFamilyCard(fid){
       const list = groups[fid];
