@@ -582,7 +582,6 @@
   .gr-angka .bd-box:nth-child(3){background:#4a4de0;}
   .gr-angka .bd-box:nth-child(4){background:#5b5ef5;}
   .bd-card.gr-kartu{padding:10px 12px 8px; margin-top:0;}
-  .bd-tugas + .welcome-card{margin-top:12px;}
   .gr-tab{display:flex; gap:4px; background:var(--blue-50); border-radius:10px; padding:3px; max-width:420px; margin:0 auto;}
   .gr-tab button{flex:1; border:0; background:none; border-radius:8px; padding:7px 4px; font:inherit; font-size:12px; font-weight:600; color:var(--blue-700); cursor:pointer;}
   .gr-tab button.aktif{background:#1a1740; color:#fff;}
@@ -2308,6 +2307,8 @@
     try{ grIsi = grafikHtml(grafikData()); }catch(e){ console.warn('Grafik beranda gagal', e); }
     view.appendChild(el(`
       <div>
+        <div class="welcome-card"><div class="welcome-text"><h2>${sapaan}, Admin 👋</h2><p>${nTentor} tentor aktif mengajar ${nAnak} anak di ${monthLabel(currentMonth)}.</p></div></div>
+        ${monthPickerHtml()}
         <div class="bd-grid gr-angka">
           <div class="bd-box"><span>Murid</span><b>${nAnak}</b></div>
           <div class="bd-box"><span>Tentor</span><b>${nTentor}</b></div>
@@ -2316,8 +2317,6 @@
         </div>
         ${grIsi}
         <div class="bd-card bd-tugas"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
-        <div class="welcome-card"><div class="welcome-text"><h2>${sapaan}, Admin 👋</h2><p>${nTentor} tentor aktif mengajar ${nAnak} anak di ${monthLabel(currentMonth)}.</p></div></div>
-        ${monthPickerHtml()}
         ${isOwner() ? `<div class="bd-grid">
           <div class="bd-box uang"><span>Total biaya les</span><b>${rupiah(jumlah('totalBiaya'))}</b></div>
           <div class="bd-box uang"><span>Total honor tentor</span><b>${rupiah(jumlah('totalHonor'))}</b></div>
