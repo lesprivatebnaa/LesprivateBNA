@@ -2909,7 +2909,8 @@
     }
     return out;
   }
-  function nilaiLink(kode){ return location.origin + location.pathname + '?nilai=' + kode; }
+  // Link rapi untuk orang tua: formpenilaian.web.app hanya meneruskan ke aplikasi ini.
+  function nilaiLink(kode){ return (location.hostname === 'lesprivatebnaa.github.io' ? 'https://formpenilaian.web.app/' : location.origin + location.pathname) + '?nilai=' + kode; }
   function nilaiTentorRumah(fid, bulan){
     const map = {};
     assignments.filter(a=>a.familyId===fid && isActiveInMonth(a, bulan)).forEach(a=>{
