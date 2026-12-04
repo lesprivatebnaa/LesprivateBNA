@@ -3277,7 +3277,11 @@
             const batch = d.batch();
             batch.set(d.collection('nilai').doc(id), {kode, familyId:form.familyId, tentorId:t.id, bulan:form.bulan, jawab:x.bintang<=3 ? x.jawab : [], bintang:x.bintang, cerita:kartu(t.id).querySelector('textarea').value.trim(), waktu});
             batch.set(d.collection('nilaiSudah').doc(id), {waktu});
-            await batch.commit();
+            try{ await batch.commit(); }
+            catch(e){
+              // sudah dinilai dari HP lain: lewati saja, jangan sampai yang lain ikut tertahan
+              if(!(await d.collection('nilaiSudah').doc(id).get()).exists) throw e;
+            }
             sudah[t.id] = true;
             kartu(t.id).querySelectorAll('.nf-st,.nf-lb,.nf-rinci,.nf-link,textarea').forEach(e=>e.remove());
             kartu(t.id).insertAdjacentHTML('beforeend', '<div class="nf-ok">✓ Sudah dinilai</div>');
