@@ -572,18 +572,21 @@
   .bd-box span{display:block; font-size:12px; color:var(--ink-soft);}
   .bd-box b{display:block; font-family:'Poppins',sans-serif; font-size:24px; line-height:1.3; word-break:break-word;}
   .bd-box.uang b{font-size:18px;}
-  .gr-angka .bd-box{border:0; color:#fff;}
-  .gr-angka .bd-box span, .gr-angka .bd-box small{display:block; color:rgba(255,255,255,.85); font-size:12px;}
-  .gr-angka .bd-box b{color:#fff; font-size:30px;}
+  .gr-angka{gap:6px; margin:10px 0;}
+  .bd-grid.gr-angka{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .gr-angka .bd-box{border:0; color:#fff; padding:9px 4px; text-align:center; border-radius:12px;}
+  .gr-angka .bd-box span{color:rgba(255,255,255,.85); font-size:11px;}
+  .gr-angka .bd-box b{color:#fff; font-size:21px;}
   .gr-angka .bd-box:nth-child(1){background:#1a1740;}
   .gr-angka .bd-box:nth-child(2){background:#3f3cc9;}
   .gr-angka .bd-box:nth-child(3){background:#4a4de0;}
   .gr-angka .bd-box:nth-child(4){background:#5b5ef5;}
-  .gr-dua{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;}
-  @media (max-width:800px){ .gr-dua{grid-template-columns:1fr; gap:0;} }
-  .gr-dua .bd-card{padding:14px; min-width:0;}
-  .gr-dua svg{display:block; width:100%; max-width:480px; height:auto; margin:6px auto 0;}
-  .gr-ket{font-size:12px; font-weight:600;}
+  .bd-card.gr-kartu{padding:10px 12px 8px; margin-top:0;}
+  .gr-tab{display:flex; gap:4px; background:var(--blue-50); border-radius:10px; padding:3px; max-width:420px; margin:0 auto;}
+  .gr-tab button{flex:1; border:0; background:none; border-radius:8px; padding:7px 4px; font:inherit; font-size:12px; font-weight:600; color:var(--blue-700); cursor:pointer;}
+  .gr-tab button.aktif{background:#1a1740; color:#fff;}
+  .gr-kartu svg{display:block; width:100%; max-width:440px; height:auto; margin:6px auto 0;}
+  .gr-ket{font-size:11px; font-weight:600; text-align:center; margin-top:8px;}
   .bd-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-top:12px;}
   .bd-card h3{font-size:15px; margin:10px 0 4px;}
   .bd-item{display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 0; text-align:left; font:inherit; color:var(--ink); cursor:pointer;}
@@ -2234,28 +2237,39 @@
   function grafikGaris(data){
     const atas = Math.max(10, Math.ceil(Math.max(...data.map(d=>Math.max(d.murid,d.tentor)))*1.12/10)*10);
     const x = i => data.length<2 ? 180 : 28 + i*304/(data.length-1);
-    const y = v => 146 - v/atas*124;
+    const y = v => 100 - v/atas*82;
     const garis = (k,warna)=>{
       const titik = data.map((d,i)=>x(i).toFixed(1)+','+y(d[k]).toFixed(1)).join(' ');
-      return `<polygon points="${x(0)},146 ${titik} ${x(data.length-1)},146" fill="${warna}" opacity=".09"/><polyline points="${titik}" fill="none" stroke="${warna}" stroke-width="3" stroke-linejoin="round"/>`
+      return `<polygon points="${x(0)},100 ${titik} ${x(data.length-1)},100" fill="${warna}" opacity=".09"/><polyline points="${titik}" fill="none" stroke="${warna}" stroke-width="3" stroke-linejoin="round"/>`
         + data.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d[k])}" r="4" fill="${warna}"/><text x="${x(i)}" y="${k==='tentor' && Math.abs(y(d.murid)-y(d.tentor))<20 ? y(d[k])+16 : y(d[k])-9}" text-anchor="middle" font-size="12" font-weight="700" fill="${warna}">${d[k]}</text>`).join('');
     };
-    return `<svg viewBox="0 0 360 168" role="img" aria-label="Grafik murid dan tentor aktif per bulan">${garis('murid','#4a4de0')}${garis('tentor','#1a1740')}${data.map((d,i)=>`<text x="${x(i)}" y="164" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 360 122" role="img" aria-label="Grafik murid dan tentor aktif per bulan">${garis('murid','#4a4de0')}${garis('tentor','#1a1740')}${data.map((d,i)=>`<text x="${x(i)}" y="117" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text>`).join('')}</svg>`;
   }
   function grafikBatang(data){
     const l = data.filter(d=>d.baru!==null);
     const atas = Math.max(1, ...l.map(d=>d.baru));
     const lebar = 360/Math.max(l.length,1);
-    return `<svg viewBox="0 0 360 132" role="img" aria-label="Grafik murid baru per bulan">` + l.map((d,i)=>{
-      const t = Math.max(3, d.baru/atas*86), cx = lebar*i + lebar/2;
-      return `<rect x="${cx-20}" y="${108-t}" width="40" height="${t}" rx="${Math.min(6,t/2)}" fill="${d.m===currentMonth?'#1a1740':'#5b5ef5'}"/><text x="${cx}" y="${101-t}" text-anchor="middle" font-size="13" font-weight="700" fill="#141a33">${d.baru}</text><text x="${cx}" y="126" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text>`;
+    return `<svg viewBox="0 0 360 122" role="img" aria-label="Grafik murid baru per bulan">` + l.map((d,i)=>{
+      const t = Math.max(3, d.baru/atas*76), cx = lebar*i + lebar/2;
+      return `<rect x="${cx-18}" y="${100-t}" width="36" height="${t}" rx="${Math.min(5,t/2)}" fill="${d.m===currentMonth?'#1a1740':'#5b5ef5'}"/><text x="${cx}" y="${94-t}" text-anchor="middle" font-size="12" font-weight="700" fill="#141a33">${d.baru}</text><text x="${cx}" y="117" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text>`;
     }).join('') + `</svg>`;
   }
+  let grafikTab = 'aktif'; // 'aktif' = murid & tentor, 'baru' = murid baru
   function grafikHtml(data){
-    return `<div class="gr-dua">
-      <div class="bd-card"><h3>Perkembangan per bulan</h3><div class="gr-ket"><span style="color:#4a4de0">● Murid</span> &nbsp; <span style="color:#1a1740">● Tentor</span></div>${grafikGaris(data)}</div>
-      ${data.some(d=>d.baru!==null) ? `<div class="bd-card"><h3>Murid baru per bulan</h3>${grafikBatang(data)}</div>` : ''}
+    const adaBaru = data.some(d=>d.baru!==null);
+    if(!adaBaru) grafikTab = 'aktif';
+    return `<div class="bd-card gr-kartu">
+      ${adaBaru ? `<div class="gr-tab"><button type="button" data-gr="aktif" class="${grafikTab==='aktif'?'aktif':''}">Murid & Tentor</button><button type="button" data-gr="baru" class="${grafikTab==='baru'?'aktif':''}">Murid Baru</button></div>` : ''}
+      <div data-isi="aktif" ${grafikTab==='aktif'?'':'hidden'}><div class="gr-ket"><span style="color:#4a4de0">● Murid</span> &nbsp; <span style="color:#1a1740">● Tentor</span></div>${grafikGaris(data)}</div>
+      ${adaBaru ? `<div data-isi="baru" ${grafikTab==='baru'?'':'hidden'}><div class="gr-ket" style="color:#5d6784">Murid baru per bulan</div>${grafikBatang(data)}</div>` : ''}
     </div>`;
+  }
+  function bindGrafik(view){
+    view.querySelectorAll('[data-gr]').forEach(b=>b.addEventListener('click', ()=>{
+      grafikTab = b.dataset.gr;
+      view.querySelectorAll('[data-gr]').forEach(x=>x.classList.toggle('aktif', x===b));
+      view.querySelectorAll('[data-isi]').forEach(x=>x.hidden = x.dataset.isi!==grafikTab);
+    }));
   }
 
   function renderBeranda(view){
@@ -2296,10 +2310,10 @@
         <div class="welcome-card"><div class="welcome-text"><h2>${sapaan}, Admin 👋</h2><p>${nTentor} tentor aktif mengajar ${nAnak} anak di ${monthLabel(currentMonth)}.</p></div></div>
         ${monthPickerHtml()}
         <div class="bd-grid gr-angka">
-          <div class="bd-box"><span>Murid aktif</span><b>${nAnak}</b><small>${monthLabel(currentMonth)}</small></div>
-          <div class="bd-box"><span>Tentor aktif</span><b>${nTentor}</b><small>${monthLabel(currentMonth)}</small></div>
-          <div class="bd-box"><span>Rumah / alamat</span><b>${rumah.length}</b><small>${monthLabel(currentMonth)}</small></div>
-          <div class="bd-box"><span>Murid baru</span><b>${nBaru}</b><small>${monthLabel(currentMonth)}</small></div>
+          <div class="bd-box"><span>Murid</span><b>${nAnak}</b></div>
+          <div class="bd-box"><span>Tentor</span><b>${nTentor}</b></div>
+          <div class="bd-box"><span>Rumah</span><b>${rumah.length}</b></div>
+          <div class="bd-box"><span>Baru</span><b>${nBaru}</b></div>
         </div>
         ${grIsi}
         ${isOwner() ? `<div class="bd-grid">
@@ -2318,6 +2332,7 @@
       </div>
     `));
     bindMonthPicker();
+    bindGrafik(view);
     view.querySelectorAll('[data-ke]').forEach(b=>b.addEventListener('click', ()=>{ if(b.dataset.ke==='penilaian') nilaiRuang = (bdKeluhan||bdBaru) ? 'hasil' : 'kirim'; setActiveTab(b.dataset.ke); }));
   }
 
