@@ -3017,6 +3017,30 @@
     return kode;
   }
   const pesanUndangan = link => `Assalamualaikum Ayah/Bunda 🙏\n\nSemoga Ayah/Bunda sekeluarga selalu sehat. Dengan segala hormat, kami mohon kesediaan Ayah/Bunda meluangkan waktu sebentar untuk menilai les bulan ini. Masukan Ayah/Bunda sangat berarti bagi kami, agar ananda belajar semakin nyaman 😊\n\nMohon diisi melalui link ini ya:\n${link}\n\nTerima kasih banyak atas kepercayaannya 🤍\nLes Private BNA`;
+  // Tanda "Sudah Dikirim" disimpan per bulan bersama tanda invoice (sama di semua HP).
+  // Form selalu untuk bulan berjalan, bukan bulan yang dipilih di Beranda.
+  let formKirim = {}, formKirimBulan = '';
+  const isFormTerkirim = fid => !!formKirim['form_'+fid];
+  async function muatFormKirim(){
+    const bulan = currentMonthStr();
+    formKirimBulan = bulan;
+    const v = await storeGet('invoiceDl:'+bulan);
+    if(formKirimBulan!==bulan) return;
+    formKirim = Object.assign({}, v||{}, formKirim);
+    document.querySelectorAll('.form-fam').forEach(btn=>{ if(!btn.disabled) tombolForm(btn, btn.dataset.id); });
+  }
+  async function tandaiForm(fid, terkirim){
+    const key = 'form_'+fid, month = currentMonthStr();
+    if(!!formKirim[key]===terkirim) return;
+    formKirim[key] = terkirim;
+    const res = await storeTransactionUpdate('invoiceDl:'+month, (v)=>Object.assign({}, v||{}, {[key]: terkirim}));
+    if(res && month===currentMonth){ invoiceDl = res; saveWarmCacheSoon(); }
+  }
+  function tombolForm(btn, fid){
+    const sudah = isFormTerkirim(fid);
+    btn.classList.toggle('sent', sudah);
+    btn.textContent = sudah ? '✓ Sudah Dikirim' : '💬 Kirim Form';
+  }
   async function nilaiKirimForm(fid, btn){
     if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
     if(!familyWa(fid)){
@@ -3033,6 +3057,8 @@
       btn.disabled = false; btn.textContent = awal;
       const url = 'https://wa.me/' + waNumber(familyWa(fid)) + '?text=' + encodeURIComponent(teks);
       if(win) win.location.href = url; else location.href = url;
+      tandaiForm(fid, true).catch(e=>console.warn('Tanda kirim gagal', e));
+      tombolForm(btn, fid);
     }catch(e){
       if(win) win.close();
       btn.disabled = false; btn.textContent = awal;
@@ -3042,7 +3068,7 @@
   async function nilaiGantiLink(fid){
     if(snapLoadFailed || readFailure){ alert('Data belum termuat sempurna. Refresh halaman lalu coba lagi.'); return; }
     if(!confirm('Buat link baru untuk alamat ini? Link lama tidak bisa dipakai lagi.')) return;
-    try{ await nilaiSiapkanLink(fid, true); alert('Link baru sudah dibuat. Tekan "Kirim Form" untuk mengirimnya.'); }
+    try{ await nilaiSiapkanLink(fid, true); await tandaiForm(fid, false); render(); alert('Link baru sudah dibuat. Tekan "Kirim Form" untuk mengirimnya.'); }
     catch(e){ alert(e.message==='kosong' ? 'Belum ada kelas aktif bulan ini di alamat tersebut.' : 'Link gagal diganti.'); }
   }
 
@@ -3241,6 +3267,8 @@
   // Daftar rumah untuk dikirimi form lewat WA (selalu bulan berjalan).
   function renderKirimForm(ruang){
     const bulan = currentMonthStr();
+    if(formKirimBulan!==bulan){ formKirim = {}; }
+    muatFormKirim().catch(e=>console.warn('Tanda kirim gagal dimuat', e));
     const daftar = families.map(f=>({f, tentor:nilaiTentorRumah(f.id, bulan)})).filter(x=>x.tentor.length)
       .sort((a,b)=>String(a.f.alamat).localeCompare(String(b.f.alamat)));
     ruang.appendChild(el(`<div>
@@ -3262,7 +3290,7 @@
             <span class="sub">${wa ? 'WA '+esc(wa) : '<b style="color:var(--danger)">Belum ada No. WA</b>'}${dinilai===null ? '' : ' · sudah dinilai '+dinilai+' dari '+tentor.length}</span>
           </span>
           <div class="right">
-            <button class="btn small wa-btn form-fam" data-id="${f.id}">💬 Kirim Form</button>
+            <button class="btn small wa-btn form-fam${isFormTerkirim(f.id)?' sent':''}" data-id="${f.id}">${isFormTerkirim(f.id)?'✓ Sudah Dikirim':'💬 Kirim Form'}</button>
             <button class="btn secondary small link-fam" data-id="${f.id}">Ganti Link</button>
           </div></div></div>`);
         kartu.querySelector('.form-fam').addEventListener('click', e=>nilaiKirimForm(f.id, e.currentTarget));
