@@ -572,6 +572,22 @@
   .bd-box span{display:block; font-size:12px; color:var(--ink-soft);}
   .bd-box b{display:block; font-family:'Poppins',sans-serif; font-size:24px; line-height:1.3; word-break:break-word;}
   .bd-box.uang b{font-size:18px;}
+  .gr-angka .bd-box{border:0; color:#fff;}
+  .gr-angka .bd-box span, .gr-angka .bd-box small{display:block; color:rgba(255,255,255,.85); font-size:12px;}
+  .gr-angka .bd-box b{color:#fff; font-size:30px;}
+  .gr-angka .bd-box:nth-child(1){background:#1a1740;}
+  .gr-angka .bd-box:nth-child(2){background:#3f3cc9;}
+  .gr-angka .bd-box:nth-child(3){background:#4a4de0;}
+  .gr-angka .bd-box:nth-child(4){background:#5b5ef5;}
+  .gr-dua{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;}
+  @media (max-width:800px){ .gr-dua{grid-template-columns:1fr; gap:0;} }
+  .gr-dua .bd-card{padding:14px; min-width:0;}
+  .gr-dua svg{display:block; width:100%; max-width:480px; height:auto; margin:6px auto 0;}
+  .gr-ket{font-size:12px; font-weight:600;}
+  .gr-bar{cursor:pointer;}
+  .gr-daftar{max-height:320px; overflow:auto; margin-top:6px;}
+  .gr-daftar div{padding:9px 0; border-top:1px solid var(--line); font-size:13px;}
+  .gr-daftar span{display:block; color:var(--ink-soft); font-size:12px;}
   .bd-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-top:12px;}
   .bd-card h3{font-size:15px; margin:10px 0 4px;}
   .bd-item{display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 0; text-align:left; font:inherit; color:var(--ink); cursor:pointer;}
@@ -2202,6 +2218,80 @@
 
   // ---------- BERANDA ----------
   let bdKeluhan = null, bdBaru = 0, bdKeluhanBulan = '';
+  // ---------- GRAFIK BERANDA (hanya membaca data, tidak menyimpan apa pun) ----------
+  let grafikPilih = null; // bulan yang daftar murid barunya sedang dibuka
+  function grafikData(){
+    const pertama = availableMonths.slice().sort()[0];
+    const bulan = availableMonths.filter(m=>m<=currentMonth);
+    if(!bulan.includes(currentMonth)) bulan.push(currentMonth);
+    return bulan.sort().slice(-6).map(m=>{
+      const D = sameDataset(m) ? {tentors, families, assignments} : masterForMonth(m);
+      const aktif = (D.assignments||[]).filter(a=>isActiveInMonth(a, m));
+      return {m, D,
+        murid: new Set(aktif.map(childKey)).size,
+        tentor: new Set(aktif.map(a=>a.tentorId)).size,
+        rumah: new Set(aktif.map(a=>a.familyId)).size,
+        // bulan paling awal tidak punya pembanding, jadi tidak dihitung
+        baru: m===pertama ? null : hitungAnakBaru(m, D.assignments||[]).baru};
+    });
+  }
+  const bulanPendek = m => monthLabel(m).slice(0,3);
+  function grafikGaris(data){
+    const atas = Math.max(10, Math.ceil(Math.max(...data.map(d=>Math.max(d.murid,d.tentor)))*1.12/10)*10);
+    const x = i => data.length<2 ? 180 : 28 + i*304/(data.length-1);
+    const y = v => 146 - v/atas*124;
+    const garis = (k,warna)=>{
+      const titik = data.map((d,i)=>x(i).toFixed(1)+','+y(d[k]).toFixed(1)).join(' ');
+      return `<polygon points="${x(0)},146 ${titik} ${x(data.length-1)},146" fill="${warna}" opacity=".09"/><polyline points="${titik}" fill="none" stroke="${warna}" stroke-width="3" stroke-linejoin="round"/>`
+        + data.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d[k])}" r="4" fill="${warna}"/><text x="${x(i)}" y="${k==='tentor' && Math.abs(y(d.murid)-y(d.tentor))<20 ? y(d[k])+16 : y(d[k])-9}" text-anchor="middle" font-size="12" font-weight="700" fill="${warna}">${d[k]}</text>`).join('');
+    };
+    return `<svg viewBox="0 0 360 168" role="img" aria-label="Grafik murid dan tentor aktif per bulan">${garis('murid','#4a4de0')}${garis('tentor','#1a1740')}${data.map((d,i)=>`<text x="${x(i)}" y="164" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text>`).join('')}</svg>`;
+  }
+  function grafikBatang(data, pilih){
+    const l = data.filter(d=>d.baru);
+    const atas = Math.max(1, ...l.map(d=>d.baru.length));
+    const lebar = 360/Math.max(l.length,1);
+    return `<svg viewBox="0 0 360 132">` + l.map((d,i)=>{
+      const n = d.baru.length, t = Math.max(3, n/atas*86), cx = lebar*i + lebar/2;
+      return `<g class="gr-bar" data-b="${d.m}" role="button" tabindex="0" aria-label="Murid baru ${monthLabel(d.m)}: ${n}"><rect x="${lebar*i}" y="0" width="${lebar}" height="132" fill="transparent"/><rect x="${cx-20}" y="${108-t}" width="40" height="${t}" rx="${Math.min(6,t/2)}" fill="${d.m===pilih?'#1a1740':'#5b5ef5'}"/><text x="${cx}" y="${101-t}" text-anchor="middle" font-size="13" font-weight="700" fill="#141a33">${n}</text><text x="${cx}" y="126" text-anchor="middle" font-size="11" fill="#5d6784">${bulanPendek(d.m)}</text></g>`;
+    }).join('') + `</svg>`;
+  }
+  function grafikDaftar(d){
+    if(!d || !d.baru.length) return '<p style="color:var(--ink-soft);font-size:13px">Belum ada murid baru.</p>';
+    return '<div class="gr-daftar">' + d.baru.map(b=>{
+      const rumah = (d.D.families||[]).find(f=>f.id===b.a.familyId);
+      const guru = [...new Set(b.all.map(k=>{ const t = (d.D.tentors||[]).find(x=>x.id===k.tentorId); return t ? misNama(t.nama) : ''; }).filter(Boolean))];
+      return `<div><b>${esc(childLabel(b.a))}</b><span>${esc(rumah ? rumah.alamat : '-')}${guru.length ? ' · '+esc(guru.join(', ')) : ''}</span></div>`;
+    }).join('') + '</div>';
+  }
+  function grafikHtml(data){
+    const adaBaru = data.filter(d=>d.baru);
+    if(!adaBaru.some(d=>d.m===grafikPilih)){
+      const isi = adaBaru.filter(d=>d.baru.length).pop() || adaBaru[adaBaru.length-1];
+      grafikPilih = isi ? isi.m : null;
+    }
+    const pilih = adaBaru.find(d=>d.m===grafikPilih);
+    return `<div class="gr-dua">
+      <div class="bd-card"><h3>Perkembangan per bulan</h3><div class="gr-ket"><span style="color:#4a4de0">● Murid</span> &nbsp; <span style="color:#1a1740">● Tentor</span></div>${grafikGaris(data)}</div>
+      ${adaBaru.length ? `<div class="bd-card"><h3>Murid baru per bulan</h3><div id="grBatang">${grafikBatang(data, grafikPilih)}</div></div>
+      <div class="bd-card" style="grid-column:1/-1"><h3 id="grJudul">Murid baru ${pilih ? monthLabel(pilih.m) : ''}</h3><p style="margin:0;font-size:12px;color:var(--ink-soft)">Ketuk batang bulan untuk melihat daftarnya.</p><div id="grDaftar">${grafikDaftar(pilih)}</div></div>` : ''}
+    </div>`;
+  }
+  function bindGrafik(view, data){
+    const kotak = view.querySelector('#grBatang');
+    if(!kotak) return;
+    const buka = e=>{
+      const g = e.target.closest('[data-b]'); if(!g) return;
+      grafikPilih = g.dataset.b;
+      const d = data.find(x=>x.m===grafikPilih);
+      kotak.innerHTML = grafikBatang(data, grafikPilih);
+      view.querySelector('#grJudul').textContent = 'Murid baru ' + monthLabel(d.m);
+      view.querySelector('#grDaftar').innerHTML = grafikDaftar(d);
+    };
+    kotak.addEventListener('click', buka);
+    kotak.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); buka(e); } });
+  }
+
   function renderBeranda(view){
     const aktif = assignments.filter(a=>isActiveInMonth(a, currentMonth));
     const rows = aktif.map(a=>({a, c:calcRow(a)}));
@@ -2232,16 +2322,20 @@
       + (belum ? item('tagihan','🧾',belum+' invoice belum dibayar',monthLabel(currentMonth)) : '')
       + (calonBaru ? item('calon','👤',calonBaru+' calon tentor baru','Menunggu seleksi') : '')
       + (tanpaWa ? item('keluarga','📱',tanpaWa+' orang tua belum ada No. WA','Perlu diisi untuk kirim form') : '');
+    // Kalau grafik gagal dihitung, Beranda tetap tampil tanpa grafik.
+    let grData = [], grIsi = '';
+    try{ grData = grafikData(); grIsi = grafikHtml(grData); }catch(e){ grData = []; console.warn('Grafik beranda gagal', e); }
     view.appendChild(el(`
       <div>
         <div class="welcome-card"><div class="welcome-text"><h2>${sapaan}, Admin 👋</h2><p>${nTentor} tentor aktif mengajar ${nAnak} anak di ${monthLabel(currentMonth)}.</p></div></div>
         ${monthPickerHtml()}
-        <div class="bd-grid">
-          <div class="bd-box"><span>Murid aktif</span><b>${nAnak}</b></div>
-          <div class="bd-box"><span>Tentor aktif</span><b>${nTentor}</b></div>
-          <div class="bd-box"><span>Murid baru</span><b>${nBaru}</b></div>
-          <div class="bd-box"><span>Alamat</span><b>${rumah.length}</b></div>
+        <div class="bd-grid gr-angka">
+          <div class="bd-box"><span>Murid aktif</span><b>${nAnak}</b><small>${monthLabel(currentMonth)}</small></div>
+          <div class="bd-box"><span>Tentor aktif</span><b>${nTentor}</b><small>${monthLabel(currentMonth)}</small></div>
+          <div class="bd-box"><span>Rumah / alamat</span><b>${rumah.length}</b><small>${monthLabel(currentMonth)}</small></div>
+          <div class="bd-box"><span>Murid baru</span><b>${nBaru}</b><small>${monthLabel(currentMonth)}</small></div>
         </div>
+        ${grIsi}
         ${isOwner() ? `<div class="bd-grid">
           <div class="bd-box uang"><span>Total biaya les</span><b>${rupiah(jumlah('totalBiaya'))}</b></div>
           <div class="bd-box uang"><span>Total honor tentor</span><b>${rupiah(jumlah('totalHonor'))}</b></div>
@@ -2258,6 +2352,7 @@
       </div>
     `));
     bindMonthPicker();
+    bindGrafik(view, grData);
     view.querySelectorAll('[data-ke]').forEach(b=>b.addEventListener('click', ()=>{ if(b.dataset.ke==='penilaian') nilaiRuang = (bdKeluhan||bdBaru) ? 'hasil' : 'kirim'; setActiveTab(b.dataset.ke); }));
   }
 
