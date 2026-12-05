@@ -5373,22 +5373,48 @@ service cloud.firestore {
         ${inp('pin1', baru?'PIN baru':'PIN Anda')}
         ${baru ? inp('pin2','Ketik sekali lagi') : ''}
         <div id="pinPesan" role="alert" style="color:#C62828;font-size:12.5px;margin-bottom:10px;"></div>
-        <button class="btn" id="pinOk" type="submit" style="width:100%;">${baru?'Simpan PIN':'Masuk'}</button>
       </form>
+      <style>@keyframes pinGetar{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}} #pinForm.getar{animation:pinGetar .4s;} #pinForm.getar .pin-input{border-color:#C62828 !important;}</style>
       <div style="text-align:center;margin-top:14px;font-size:12.5px;color:var(--ink-soft);">Lupa PIN? <a href="${wa}" target="_blank" rel="noopener" style="font-weight:700;color:var(--blue-700);">Lapor Admin</a></div>
       <div style="text-align:center;margin-top:10px;font-size:12px;color:var(--ink-soft);">Bukan nama Anda? <button class="icon-btn edit-btn" id="pinKembali" type="button">Kembali</button></div>`;
-    body.querySelectorAll('.pin-input').forEach(i=>i.addEventListener('input', ()=>{ i.value = i.value.replace(/[^0-9]/g,'').slice(0,4); }));
+    const form = document.getElementById('pinForm');
+    const kotak = [...form.querySelectorAll('.pin-input')];
+    let sibuk = false;
+    const kunci = v => { sibuk = v; kotak.forEach(i=>i.readOnly = v); };
+    // PIN salah: bergetar, dikosongkan, ketik lagi dari awal.
+    const salah = teks => {
+      document.getElementById('pinPesan').textContent = teks;
+      kunci(false);
+      kotak.forEach(i=>i.value = '');
+      kotak[0].focus();
+      form.classList.remove('getar'); void form.offsetWidth; form.classList.add('getar');
+      if(navigator.vibrate) navigator.vibrate([120,60,120]);
+    };
+    // Angka ke-4 langsung diproses, tanpa tombol.
+    kotak.forEach((i,n)=>i.addEventListener('input', ()=>{
+      i.value = i.value.replace(/[^0-9]/g,'').slice(0,4);
+      if(i.value) document.getElementById('pinPesan').textContent = '';
+      if(i.value.length!==4) return;
+      const kosong = kotak.find(x=>x.value.length!==4);
+      if(kosong) kosong.focus(); else form.requestSubmit();
+    }));
+    kotak[0].focus();
     document.getElementById('pinKembali').addEventListener('click', ()=>{
       try{ localStorage.removeItem('absenSharedTentorId'); }catch(e){}
       showTentorPicker();
     });
     document.getElementById('pinForm').addEventListener('submit', async (ev)=>{
       ev.preventDefault();
-      const pesan = document.getElementById('pinPesan'), tombol = document.getElementById('pinOk');
+      const pesan = document.getElementById('pinPesan');
+      if(sibuk) return;
       const p1 = document.getElementById('pin1').value;
-      if(p1.length!==4){ pesan.textContent = 'PIN harus 4 angka.'; return; }
-      if(baru && p1!==document.getElementById('pin2').value){ pesan.textContent = 'PIN tidak sama. Ketik lagi.'; return; }
-      tombol.disabled = true; pesan.textContent = '';
+      if(p1.length!==4) return;
+      if(baru){
+        const p2 = document.getElementById('pin2').value;
+        if(p2.length!==4) return;
+        if(p1!==p2){ salah('PIN tidak sama. Ketik lagi dari awal.'); return; }
+      }
+      kunci(true); pesan.textContent = 'Memeriksa…';
       try{
         const c = await pinDb();
         const hash = await pinHash(t.id, p1);
@@ -5405,11 +5431,13 @@ service cloud.firestore {
         pinSimpan(t.id, versi);
         await runTentorAbsenSession(t, {allowSwitch:true});
       }catch(e){
-        tombol.disabled = false;
         if(e && e.code==='permission-denied'){
           if(baru) return bukaTentor(t); // sudah dibuat dari HP lain
-          pesan.textContent = 'PIN salah. Coba lagi, atau lapor admin.';
-        } else pesan.textContent = 'Gagal. Periksa koneksi internet lalu coba lagi.';
+          salah('PIN salah. Ketik lagi, atau lapor admin.');
+        } else {
+          kunci(false); kotak.forEach(x=>x.value=''); kotak[0].focus();
+          pesan.textContent = 'Gagal. Periksa koneksi internet lalu ketik PIN lagi.';
+        }
       }
     });
   }
