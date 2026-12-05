@@ -5325,8 +5325,8 @@ service cloud.firestore {
   // yang sama tidak terganggu. Kalau PIN belum diaktifkan di Firebase, halaman
   // absen tetap jalan seperti biasa.
   const PIN_ADMIN_WA = '6281280262307';
-  // Masa uji: PIN hanya muncul lewat link ?absen=all&pin=uji. Ubah ke true untuk semua tentor.
-  const PIN_UNTUK_SEMUA = false;
+  // PIN aktif untuk semua tentor. Ubah ke false untuk mematikan (hanya link &pin=uji yang memakai PIN).
+  const PIN_UNTUK_SEMUA = true;
   let pinConn = null;
   async function pinDb(){
     if(pinConn) return pinConn;
