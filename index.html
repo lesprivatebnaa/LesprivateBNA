@@ -1328,11 +1328,7 @@
     for(const m of months){ t = absenView.months[m].tentors.find(x=>x.id===id); if(t) return t; }
     return null;
   }
-  function absenDiagHtml(month){
-    const v = viewForMonth(month);
-    const sumber = !v ? 'belum disiapkan admin' : (v.fallbackFrom ? 'data '+monthLabel(v.fallbackFrom)+' (admin belum membuka aplikasi bulan ini)' : 'data '+monthLabel(month));
-    return `<div style="text-align:center;margin-top:14px;color:var(--ink-soft);font-size:10.5px;opacity:.8;">Sumber data: ${esc(sumber)} · ${v?v.tentors.length:0} tentor</div>`;
-  }
+  function absenDiagHtml(){ return ''; }
   let snapEnsured = false;
   async function ensureSnapshotsOnce(){
     if(snapEnsured) return;
@@ -5148,9 +5144,9 @@ service cloud.firestore {
     return `
       <div style="max-width:520px;margin:0 auto;padding:26px 16px 60px;">
         <div style="text-align:center;margin-bottom:18px;">
-          <img src="${LOGO_DATA_URI}" style="width:52px;height:52px;object-fit:contain;">
-          <h1 style="font-family:'Poppins',sans-serif;font-size:19px;margin:8px 0 2px;color:var(--ink);">Absen Mengajar</h1>
-          <div style="color:var(--ink-soft);font-size:12.5px;">Les Private Banda Aceh</div>
+          <img src="icon-192.png" alt="" style="width:72px;height:72px;border-radius:20px;box-shadow:0 10px 24px rgba(91,94,245,0.30);">
+          <h1 style="font-family:'Poppins',sans-serif;font-size:19px;margin:12px 0 2px;color:var(--ink);">Absen Mengajar</h1>
+          <div style="color:var(--ink-soft);font-size:12.5px;">Les Private BNA</div>
         </div>
         <div id="absenBody" class="card"><div class="empty"><h3>Memuat…</h3></div></div>
       </div>
@@ -5203,8 +5199,8 @@ service cloud.firestore {
       }, 0);
       const totalSesiBulan = list.reduce((sum,a)=> sum + (sess[a.id]||0), 0);
       const footerHtml = opts.allowSwitch
-        ? `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? <button class="icon-btn edit-btn" id="switchTentorBtn" style="padding:2px 6px;">Keluar</button><br>Tips: simpan link ini di WhatsApp (chat pribadi ke diri sendiri) atau tambahkan ke layar utama HP agar sekali tekan langsung terbuka — nama Anda akan otomatis terbuka lagi.</div>`
-        : `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? Jangan gunakan link ini — hubungi admin.<br>Tips: simpan link ini di WhatsApp (chat pribadi ke diri sendiri) atau tambahkan ke layar utama HP agar sekali tekan langsung terbuka.</div>`;
+        ? `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? <button class="icon-btn edit-btn" id="switchTentorBtn" style="padding:2px 6px;">Keluar</button></div>`
+        : `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? Jangan gunakan link ini — hubungi admin.</div>`;
       body.innerHTML = `
         <div style="margin-bottom:4px;">
           <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:17px;color:var(--ink);">${esc(tentorM.nama)}</div>
@@ -5218,7 +5214,7 @@ service cloud.firestore {
         </div>
         ` : `
         <div style="background:#F4F4F6;border:1px solid #E3E3E8;border-radius:10px;padding:12px 16px;margin:12px 0 16px;">
-          <div style="font-size:12.5px;color:var(--ink-soft);">🔒 Total honor ${monthLabel(month)} belum dibuka admin. Biasanya dibuka setelah rekap bulan ini selesai (mis. saat pembagian honor).</div>
+          <div style="font-size:12.5px;color:var(--ink-soft);">🔒 Honor ${monthLabel(month)} belum dibuka.</div>
         </div>
         `}
         <div style="color:var(--ink-soft);font-size:12px;margin:8px 0 16px;">${isToday?'Hari ini':tanggalIndo(selectedDate)} — <button class="icon-btn edit-btn" id="toggleDateBtn" style="padding:2px 6px;">${isToday?'bukan hari ini?':'kembali ke hari ini'}</button></div>
@@ -5246,11 +5242,15 @@ service cloud.firestore {
             <div class="group-body" style="padding-top:12px;">
               <div style="display:flex;flex-direction:column;gap:8px;">
                 <button class="btn ${cooldownActive?'absen-done':'absen-mark'}" data-id="${a.id}" ${cooldownActive?'disabled':''} style="width:100%;font-size:15px;padding:14px 18px;">${cooldownActive?'✓ Sudah Absen':'✓ Tandai Sudah Mengajar'}</button>
-                <button class="btn ${cooldownActive?'absen-done':'secondary absen-note'}" data-id="${a.id}" ${cooldownActive?'disabled':''} style="width:100%;font-size:13.5px;padding:11px 16px;">${cooldownActive?'✓ Sudah Absen':'📝 Tandai dengan Catatan'}</button>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="btn ${cooldownActive?'absen-done':'secondary absen-note'}" data-id="${a.id}" ${cooldownActive?'disabled':''} style="flex:1;font-size:13.5px;padding:11px 16px;">${cooldownActive?'✓ Sudah Absen':'📝 Tandai dengan Catatan'}</button>
+                  ${cooldownActive?'':`<button type="button" class="info-catatan" aria-label="Apa itu Tandai dengan Catatan?" aria-expanded="false" style="flex:none;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:#E53935;font-weight:700;font-size:15px;line-height:26px;cursor:pointer;">!</button>`}
+                </div>
+                <div class="info-isi" hidden style="font-size:12px;line-height:1.5;color:var(--ink);background:#FDECEC;border-radius:10px;padding:10px 12px;">Dipakai kalau ada kejadian tidak biasa, misalnya cuma 1 murid yang hadir. Tetap tercatat mengajar, tapi honornya diisi admin.</div>
               </div>
               ${cooldownActive
-                ? `<div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">Sudah absen jam ${jamAbsen}. Bisa absen lagi mulai jam ${jamBoleh} (2 jam kemudian) — mis. kalau memang mengajar 2x hari ini. Kalau ada kejadian khusus lain, hubungi admin.</div>`
-                : `<div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">"Tandai dengan Catatan" dipakai kalau ada kejadian di luar biasa (mis. cuma 1 murid hadir) — tetap tercatat mengajar, tapi honornya diisi manual oleh admin sesuai kejadian, bukan otomatis.${lastRec && isToday?` Terakhir ditandai jam ${jamAbsen}.`:''}</div>`}
+                ? `<div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">Sudah absen jam ${jamAbsen}. Bisa lagi jam ${jamBoleh}.</div>`
+                : ''}
             </div>
           </div>`;
         }).join('')}
@@ -5271,6 +5271,13 @@ service cloud.firestore {
         selectedDate = (v.slice(0,7)===currentMonthStr() && v<=todayStr()) ? v : todayStr();
         draw();
       });
+      body.querySelectorAll('.info-catatan').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const isi = btn.closest('.group-body').querySelector('.info-isi');
+          isi.hidden = !isi.hidden;
+          btn.setAttribute('aria-expanded', String(!isi.hidden));
+        });
+      });
       body.querySelectorAll('.absen-mark').forEach(btn=>{
         btn.addEventListener('click', async ()=>{
           btn.disabled = true; btn.textContent = 'Menyimpan…';
@@ -5288,7 +5295,7 @@ service cloud.firestore {
       });
       body.querySelectorAll('.absen-note').forEach(btn=>{
         btn.addEventListener('click', async ()=>{
-          const catatan = prompt('Tulis kejadian hari ini (mis. "Cuma 1 murid hadir, yang lain izin"). Sesi ini tetap tercatat mengajar, tapi honornya kosong dulu — admin akan mengisi honornya manual sesuai catatan ini saat rekap.');
+          const catatan = prompt('Tulis kejadian hari ini (mis. cuma 1 murid hadir):');
           if(!catatan || !catatan.trim()) return;
           btn.disabled = true; btn.textContent = 'Menyimpan…';
           try{
@@ -5478,7 +5485,7 @@ service cloud.firestore {
   // "mengingat" pilihannya supaya lain kali langsung terbuka ke namanya.
   async function startAbsenModeShared(){
     absenModeActive = true;
-    document.title = 'Absen Mengajar — Les Private Banda Aceh';
+    document.title = 'Absen Mengajar — Les Private BNA';
     document.body.innerHTML = absenShellHtml();
     const body = document.getElementById('absenBody');
     if(!getApiUrl()){
@@ -5509,7 +5516,6 @@ service cloud.firestore {
     body.innerHTML = `
       <div style="margin-bottom:4px;">
         <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:15.5px;color:var(--ink);">Pilih Nama Anda</div>
-        <div style="color:var(--ink-soft);font-size:12px;margin-top:4px;">Link ini dipakai bersama oleh semua tentor. Pilih nama Anda sendiri — jangan pilih nama tentor lain.</div>
       </div>
       <div style="margin-top:14px;"><input type="search" id="tentorPickerSearch" placeholder="Cari nama…"></div>
       <div id="tentorPickerList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
