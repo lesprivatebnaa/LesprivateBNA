@@ -5534,7 +5534,7 @@ service cloud.firestore {
     return d<=batas+0.5 ? 1+d : null;
   }
 
-  // ---------- "Aitsss.." saat daftar nama digeser ----------
+  // ---------- Ajakan ketik nama saat daftar nama digeser ----------
   let suaraCtx = null, aitsssTimer = null;
   function ting(){
     try{
@@ -5549,7 +5549,7 @@ service cloud.firestore {
   function aitsss(){
     let p = document.getElementById('aitsss');
     if(!p){
-      p = el('<div id="aitsss" role="status" style="position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:999;background:#1A2148;color:#fff;border-radius:14px;box-shadow:0 12px 28px rgba(26,33,72,.28);padding:11px 30px;font-family:Poppins,sans-serif;font-weight:700;font-size:16px;white-space:nowrap;">Aitsss..</div>');
+      p = el('<div id="aitsss" role="status" style="position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:999;background:#1A2148;color:#fff;border-radius:10px;box-shadow:0 12px 28px rgba(26,33,72,.28);padding:7px 14px;font-family:Poppins,sans-serif;font-weight:600;font-size:12.5px;white-space:nowrap;">Ketik nama Anda di atas</div>');
       document.body.appendChild(p);
       if(p.animate) p.animate([{marginLeft:'-9px'},{marginLeft:'9px'},{marginLeft:'-6px'},{marginLeft:'0'}], {duration:350});
     }
