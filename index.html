@@ -2797,7 +2797,7 @@
         list.length===0 ? `<div class="empty"><h3>Tidak ditemukan</h3></div>` : `
         <div class="table-wrap scroll10">
         <table>
-          <thead><tr><th>Kode</th><th>Status</th><th>Nama</th><th>Jumlah Kelas</th><th></th></tr></thead>
+          <thead><tr><th>Kode</th><th>Status</th><th>Nama</th><th>Jumlah Kelas</th><th>PIN</th><th></th></tr></thead>
           <tbody>
             ${list.map(t=>{
               const jml = assignments.filter(a=>a.tentorId===t.id).length;
@@ -2806,6 +2806,7 @@
                 <td><span class="kode-tag" style="${t.status==='nonaktif'?'background:var(--danger-soft);color:var(--danger);':'background:#DFF5E8;color:var(--success);'}">${t.status==='nonaktif'?'Nonaktif':'Aktif'}</span></td>
                 <td>${esc(t.nama)}</td>
                 <td class="num">${jml} kelas</td>
+                <td class="pin-sel" data-id="${t.id}">…</td>
                 <td>
                   <button class="icon-btn edit-btn toggle-tentor-status" data-id="${t.id}">${t.status==='nonaktif'?'Aktifkan':'Nonaktifkan'}</button>
                   <button class="icon-btn edit-btn rename-tentor" data-id="${t.id}">Ubah</button>
@@ -2830,6 +2831,7 @@
       saveMaster('tentors');
     });
     bindLiveSearch('searchTentor','tentor');
+    pinIsiAdmin(view);
 
     const sharedLinkBtn = document.getElementById('copySharedAbsenLink');
     if(sharedLinkBtn) sharedLinkBtn.addEventListener('click', ()=>{
@@ -4847,6 +4849,28 @@ service cloud.firestore {
       allow list, update, delete: if isAdmin();
     }
 
+    // PIN tentor. Sidik PIN tidak bisa dibaca publik.
+    match /pinTentor/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if request.auth != null
+        &amp;&amp; request.resource.data.keys().hasOnly(['hash','versi'])
+        &amp;&amp; request.resource.data.hash is string &amp;&amp; request.resource.data.hash.size() == 64
+        &amp;&amp; existsAfter(/databases/$(database)/documents/pinAda/$(id));
+    }
+    match /pinAda/{id} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create: if request.auth != null
+        &amp;&amp; request.resource.data.keys().hasOnly(['versi','waktu'])
+        &amp;&amp; existsAfter(/databases/$(database)/documents/pinTentor/$(id));
+    }
+    // Hanya diterima kalau PIN cocok.
+    match /sesiTentor/{id} {
+      allow create, update: if request.auth != null
+        &amp;&amp; id == request.auth.uid + '_' + request.resource.data.tentorId
+        &amp;&amp; request.resource.data.hash == get(/databases/$(database)/documents/pinTentor/$(request.resource.data.tentorId)).data.hash;
+    }
+
     // Ringkasan untuk halaman absen tentor (ditulis oleh aplikasi admin).
     match /public/{docId} {
       allow read: if true;
@@ -5179,7 +5203,7 @@ service cloud.firestore {
       }, 0);
       const totalSesiBulan = list.reduce((sum,a)=> sum + (sess[a.id]||0), 0);
       const footerHtml = opts.allowSwitch
-        ? `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? <button class="icon-btn edit-btn" id="switchTentorBtn" style="padding:2px 6px;">Ganti Tentor</button><br>Tips: simpan link ini di WhatsApp (chat pribadi ke diri sendiri) atau tambahkan ke layar utama HP agar sekali tekan langsung terbuka — nama Anda akan otomatis terbuka lagi.</div>`
+        ? `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? <button class="icon-btn edit-btn" id="switchTentorBtn" style="padding:2px 6px;">Keluar</button><br>Tips: simpan link ini di WhatsApp (chat pribadi ke diri sendiri) atau tambahkan ke layar utama HP agar sekali tekan langsung terbuka — nama Anda akan otomatis terbuka lagi.</div>`
         : `<div style="text-align:center;margin-top:18px;color:var(--ink-soft);font-size:11.5px;">Bukan ${esc(tentor.nama)}? Jangan gunakan link ini — hubungi admin.<br>Tips: simpan link ini di WhatsApp (chat pribadi ke diri sendiri) atau tambahkan ke layar utama HP agar sekali tekan langsung terbuka.</div>`;
       body.innerHTML = `
         <div style="margin-bottom:4px;">
@@ -5281,11 +5305,137 @@ service cloud.firestore {
         const switchBtn = document.getElementById('switchTentorBtn');
         if(switchBtn) switchBtn.addEventListener('click', ()=>{
           try{ localStorage.removeItem('absenSharedTentorId'); }catch(e){}
+          pinSimpan(tentor.id, null);
           showTentorPicker();
         });
       }
     }
     await draw();
+  }
+
+  // ---------- PIN TENTOR ----------
+  // Memakai sambungan Firebase terpisah ('tentorpin') supaya login admin di HP
+  // yang sama tidak terganggu. Kalau PIN belum diaktifkan di Firebase, halaman
+  // absen tetap jalan seperti biasa.
+  const PIN_ADMIN_WA = '6281280262307';
+  // Masa uji: PIN hanya muncul lewat link ?absen=all&pin=uji. Ubah ke true untuk semua tentor.
+  const PIN_UNTUK_SEMUA = false;
+  let pinConn = null;
+  async function pinDb(){
+    if(pinConn) return pinConn;
+    const app = firebase.apps.find(a=>a.name==='tentorpin') || firebase.initializeApp(activeFirebaseConfig(), 'tentorpin');
+    const au = app.auth();
+    await new Promise(res=>{ const off = au.onAuthStateChanged(()=>{ off(); res(); }); });
+    if(!au.currentUser) await au.signInAnonymously();
+    pinConn = {db: app.firestore(), uid: au.currentUser.uid};
+    return pinConn;
+  }
+  async function pinHash(tid, pin){
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('bna:'+tid+':'+pin));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  const pinIngat = tid => { try{ return localStorage.getItem('absenPinOk:'+tid); }catch(e){ return null; } };
+  const pinSimpan = (tid, v) => { try{ v ? localStorage.setItem('absenPinOk:'+tid, v) : localStorage.removeItem('absenPinOk:'+tid); }catch(e){} };
+  const pinBelumAktif = e => /permission-denied|operation-not-allowed|admin-restricted/.test((e&&e.code)||'');
+
+  async function bukaTentor(t){
+    const body = document.getElementById('absenBody');
+    const masuk = ()=>runTentorAbsenSession(t, {allowSwitch:true});
+    if(!PIN_UNTUK_SEMUA && new URLSearchParams(location.search).get('pin')!=='uji') return masuk();
+    body.innerHTML = `<div class="empty"><h3>Memuat…</h3></div>`;
+    let info;
+    try{
+      const c = await pinDb();
+      const doc = await c.db.collection('pinAda').doc(t.id).get({source:'server'});
+      info = doc.exists ? doc.data() : null;
+    }catch(e){
+      if(pinBelumAktif(e) || pinIngat(t.id)) return masuk();
+      body.innerHTML = `<div class="empty"><h3>Perlu internet</h3><p>Periksa koneksi lalu coba lagi.</p><button class="btn" id="pinUlang">Coba Lagi</button></div>`;
+      document.getElementById('pinUlang').addEventListener('click', ()=>bukaTentor(t));
+      return;
+    }
+    if(info && pinIngat(t.id)===info.versi) return masuk();
+    pinSimpan(t.id, null);
+    pinLayar(t, info);
+  }
+
+  function pinLayar(t, info){
+    const body = document.getElementById('absenBody');
+    const baru = !info;
+    const inp = (id,label)=>`<label class="field-label" for="${id}">${label}</label><input id="${id}" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="width:100%;box-sizing:border-box;text-align:center;font-size:24px;letter-spacing:14px;padding:11px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;">`;
+    const wa = 'https://wa.me/'+PIN_ADMIN_WA+'?text='+encodeURIComponent('Min, saya lupa PIN absen. Nama: '+t.nama+'. Tolong di-reset.');
+    body.innerHTML = `
+      <div style="font-family:'Poppins',sans-serif;font-weight:700;font-size:17px;color:var(--ink);">Halo, ${esc(t.nama)} 👋</div>
+      <div style="background:var(--blue-50);border:1px solid var(--blue-100);border-radius:12px;padding:13px 14px;margin:12px 0 16px;font-size:13px;line-height:1.55;">
+        ${baru ? '<b>🔒 Buat PIN dulu ya</b><br>Supaya absen Anda tidak bisa diisi orang lain.<br>Buat <b>4 angka</b> yang mudah diingat.<br>Jangan beri tahu siapa pun.' : 'Masukkan <b>PIN</b> yang pernah Anda buat.'}
+      </div>
+      <form id="pinForm">
+        ${inp('pin1', baru?'PIN baru':'PIN Anda')}
+        ${baru ? inp('pin2','Ketik sekali lagi') : ''}
+        <div id="pinPesan" role="alert" style="color:#C62828;font-size:12.5px;margin-bottom:10px;"></div>
+        <button class="btn" id="pinOk" type="submit" style="width:100%;">${baru?'Simpan PIN':'Masuk'}</button>
+      </form>
+      <div style="text-align:center;margin-top:14px;font-size:12.5px;color:var(--ink-soft);">Lupa PIN? <a href="${wa}" target="_blank" rel="noopener" style="font-weight:700;color:var(--blue-700);">Lapor Admin</a></div>
+      <div style="text-align:center;margin-top:10px;font-size:12px;color:var(--ink-soft);">Bukan nama Anda? <button class="icon-btn edit-btn" id="pinKembali" type="button">Kembali</button></div>`;
+    body.querySelectorAll('.pin-input').forEach(i=>i.addEventListener('input', ()=>{ i.value = i.value.replace(/[^0-9]/g,'').slice(0,4); }));
+    document.getElementById('pinKembali').addEventListener('click', ()=>{
+      try{ localStorage.removeItem('absenSharedTentorId'); }catch(e){}
+      showTentorPicker();
+    });
+    document.getElementById('pinForm').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const pesan = document.getElementById('pinPesan'), tombol = document.getElementById('pinOk');
+      const p1 = document.getElementById('pin1').value;
+      if(p1.length!==4){ pesan.textContent = 'PIN harus 4 angka.'; return; }
+      if(baru && p1!==document.getElementById('pin2').value){ pesan.textContent = 'PIN tidak sama. Ketik lagi.'; return; }
+      tombol.disabled = true; pesan.textContent = '';
+      try{
+        const c = await pinDb();
+        const hash = await pinHash(t.id, p1);
+        let versi = info && info.versi;
+        if(baru){
+          versi = uid();
+          const batch = c.db.batch();
+          batch.set(c.db.collection('pinTentor').doc(t.id), {hash, versi});
+          batch.set(c.db.collection('pinAda').doc(t.id), {versi, waktu:new Date().toISOString()});
+          await batch.commit();
+        }
+        // Firebase hanya menerima sesi ini kalau PIN-nya cocok.
+        await c.db.collection('sesiTentor').doc(c.uid+'_'+t.id).set({tentorId:t.id, hash, versi});
+        pinSimpan(t.id, versi);
+        await runTentorAbsenSession(t, {allowSwitch:true});
+      }catch(e){
+        tombol.disabled = false;
+        if(e && e.code==='permission-denied'){
+          if(baru) return bukaTentor(t); // sudah dibuat dari HP lain
+          pesan.textContent = 'PIN salah. Coba lagi, atau lapor admin.';
+        } else pesan.textContent = 'Gagal. Periksa koneksi internet lalu coba lagi.';
+      }
+    });
+  }
+
+  // Sisi admin: kolom PIN di tab Tentor.
+  async function pinIsiAdmin(view){
+    const sel = [...view.querySelectorAll('.pin-sel')];
+    let ada;
+    try{ ada = new Set((await initFirebase().collection('pinAda').get()).docs.map(d=>d.id)); }
+    catch(e){ sel.forEach(x=>x.textContent='—'); return; }
+    sel.forEach(x=>{
+      const tid = x.dataset.id;
+      if(!ada.has(tid)){ x.textContent = 'Belum'; return; }
+      x.innerHTML = 'Sudah <button class="icon-btn edit-btn pin-reset">Reset PIN</button>';
+      x.querySelector('.pin-reset').addEventListener('click', async ()=>{
+        const t = tentorById(tid);
+        if(!confirm('Reset PIN '+t.nama+'? Pastikan permintaan datang dari WA tentor itu sendiri. Data absen dan honor tidak terhapus.')) return;
+        try{
+          const d = initFirebase(), batch = d.batch();
+          batch.delete(d.collection('pinTentor').doc(tid));
+          batch.delete(d.collection('pinAda').doc(tid));
+          await batch.commit();
+          x.textContent = 'Belum';
+        }catch(e){ alert('Reset gagal. Periksa koneksi lalu coba lagi.'); }
+      });
+    });
   }
 
   // Link per-tentor lama: ?t=<id>&k=<token> — tetap berfungsi: langsung
@@ -5320,7 +5470,7 @@ service cloud.firestore {
     try{ rememberedId = localStorage.getItem('absenSharedTentorId'); }catch(e){}
     const remembered = rememberedId ? absenFindTentor(rememberedId) : null;
     if(remembered && remembered.status!=='nonaktif'){
-      await runTentorAbsenSession(remembered, {allowSwitch:true});
+      await bukaTentor(remembered);
     } else {
       showTentorPicker();
     }
@@ -5354,7 +5504,7 @@ service cloud.firestore {
   async function selectTentor(t){
     if(!t) return;
     try{ localStorage.setItem('absenSharedTentorId', t.id); }catch(e){}
-    await runTentorAbsenSession(t, {allowSwitch:true});
+    await bukaTentor(t);
   }
 
   // =====================================================================
