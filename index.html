@@ -589,6 +589,10 @@
   .gr-ket{font-size:11px; font-weight:600; text-align:center; margin-top:8px;}
   .bd-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-top:12px;}
   .bd-card h3{font-size:15px; margin:10px 0 4px;}
+  .bd-anak{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line);}
+  .bd-anak:last-child{border-bottom:0;}
+  .bd-anak small{display:block; color:var(--ink-soft); font-size:12.5px;}
+  .bd-anak em{font-style:normal; font-weight:600; font-size:13px; color:var(--blue-700); text-align:right;}
   .bd-item{display:flex; align-items:center; gap:12px; width:100%; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 0; text-align:left; font:inherit; color:var(--ink); cursor:pointer;}
   .bd-item:last-child{border-bottom:0;}
   .bd-item i{flex:none; width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:19px; background:var(--blue-50);}
@@ -2277,7 +2281,12 @@
     const rows = aktif.map(a=>({a, c:calcRow(a)}));
     const nTentor = new Set(aktif.map(a=>a.tentorId)).size;
     const nAnak = new Set(aktif.map(childKey)).size;
-    const nBaru = hitungAnakBaru(currentMonth, assignments).baru.length;
+    const daftarBaru = hitungAnakBaru(currentMonth, assignments).baru;
+    const nBaru = daftarBaru.length;
+    const kartuBaru = nBaru ? `<div class="bd-card bd-baru"><h3>Murid baru · ${monthLabel(currentMonth)}</h3>${daftarBaru.map(x=>{
+      const ket = [x.a.tingkatan, 'Tentor ' + [...new Set(x.all.map(a=>tentorName(a.tentorId)))].join(', ')].filter(Boolean).join(' · ');
+      return `<div class="bd-anak"><span><b>${esc(childLabel(x.a))}</b><small>${esc(ket)}</small></span><em>${esc(familyName(x.a.familyId))}</em></div>`;
+    }).join('')}</div>` : '';
     const rumah = [...new Set(aktif.map(a=>a.familyId))];
     const belum = rumah.filter(f=>!payments[f]).length;
     const tanpaWa = rumah.filter(f=>!familyWa(f)).length;
@@ -2315,6 +2324,7 @@
           <div class="bd-box"><span>Rumah</span><b>${rumah.length}</b></div>
           <div class="bd-box"><span>Baru</span><b>${nBaru}</b></div>
         </div>
+        ${kartuBaru}
         ${grIsi}
         <div class="bd-card bd-tugas"><h3>Perlu tindakan</h3>${tugas || '<p style="color:var(--ink-soft)">Tidak ada yang mendesak 👍</p>'}</div>
         ${isOwner() ? `<div class="bd-grid">
