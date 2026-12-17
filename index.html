@@ -98,7 +98,7 @@
   .row.between{justify-content:space-between;}
   .toolbar{margin-bottom:18px;}
   label.field-label{display:block; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); margin-bottom:4px;}
-  input[type=text], input[type=number], input[type=month], input[type=search], input[type=file], select, input#newFamWa{
+  input[type=text], input[type=number], input[type=month], input[type=search], input[type=file], select, input#newFamWa, input#newTentorWa{
     font-family:'Inter',sans-serif; font-size:13.5px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); width:100%;
   }
   input:focus, select:focus, button:focus-visible{outline:2px solid var(--blue-500); outline-offset:1px;}
@@ -471,7 +471,7 @@
     .bottom-nav button.active{color:var(--blue-600); background:var(--blue-50);}
 
     /* Isian & tombol ramah jari (16px mencegah zoom otomatis di iPhone) */
-    input[type=text], input[type=number], input[type=month], input[type=search], input[type=date], select, input#newFamWa{font-size:16px; padding:11px 12px; border-radius:11px;}
+    input[type=text], input[type=number], input[type=month], input[type=search], input[type=date], select, input#newFamWa, input#newTentorWa{font-size:16px; padding:11px 12px; border-radius:11px;}
     input[type=search]{max-width:none !important;}
     .btn{padding:12px 18px; font-size:14px; border-radius:12px;}
     .btn.small{padding:9px 13px; font-size:13px; border-radius:10px;}
@@ -2796,6 +2796,7 @@
         ${isMonthLocked(currentMonth) ? `<div class="banner" style="margin-bottom:14px;background:var(--danger-soft);border-color:var(--danger);">🔒 Rekap bulan ${monthLabel(currentMonth)} sedang terkunci — buka kunci dulu lewat tab "Rekap Bulanan" sebelum menambah tentor baru.</div>` : ''}
         <div class="form-grid">
           <div><label class="field-label">Nama Tentor Baru</label><input type="text" id="newTentorName" placeholder="mis. Sarah"></div>
+          <div><label class="field-label">No. WA Tentor <span style="color:var(--danger);">* wajib</span></label><input type="tel" id="newTentorWa" inputmode="tel" placeholder="mis. 0812xxxxxxx"><div id="newTentorWaErr" style="display:none;color:var(--danger);font-size:13px;margin-top:6px;">Nomor WA tentor wajib diisi dengan benar.</div></div>
         </div>
         <button class="btn" id="addTentorBtn" style="margin-bottom:18px;">Tambah Tentor</button>
         <div class="row" style="margin-bottom:12px;">${searchInputHtml('searchTentor','Cari kode atau nama…', filters.tentor)}</div>
@@ -2831,7 +2832,14 @@
       const inp = document.getElementById('newTentorName');
       const nama = inp.value.trim();
       if(!nama) return;
-      tentors.push({id:uid(), kode:'', nama, status:'aktif', secretToken: uid()+uid()});
+      const wa = document.getElementById('newTentorWa').value.trim();
+      const angka = wa.replace(/\D/g,'');
+      if(angka.length < 9 || angka.length > 15){
+        document.getElementById('newTentorWaErr').style.display = 'block';
+        document.getElementById('newTentorWa').focus();
+        return;
+      }
+      tentors.push({id:uid(), kode:'', nama, wa, status:'aktif', secretToken: uid()+uid()});
       renumberTentors();
       render();
       saveMaster('tentors');
