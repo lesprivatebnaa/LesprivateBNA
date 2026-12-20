@@ -3224,7 +3224,7 @@
           <div class="nl-atas"><i class="nl-ava">${esc(inisial(x.nama))}</i>
             <div><b>${esc(x.nama)}</b><small>${x.l.length ? x.l.length+' penilaian'+(rendah?' · '+rendah+' bintang 1–2':'') : 'Belum dinilai'}</small></div>
             ${x.l.length ? `<span class="nl-skor ${rata(x.id)<=2?'rendah':''}">★ ${angka(x.l)}</span>` : ''}</div>
-          ${x.l.length && (rendah || rata(x.id)<=3) ? '<button type="button" class="btn small wa-btn wa-tentor" style="width:100%;margin-top:12px;">💬 WA Tentor</button>' : ''}
+          ${x.l.length ? `<button type="button" class="btn small wa-btn wa-tentor" style="width:100%;margin-top:12px;">${rata(x.id)>3 ? '🌟' : '💬'} WA Tentor</button>` : ''}
           ${x.l.length ? `<div class="nl-bulan" style="${tentorBuka.has(x.id)?'':'display:none;'}">${Object.keys(bulan).sort().reverse().map(m=>`<div class="nl-isi nl-baris"><span>${esc(monthLabel(m))} · ${bulan[m].length} penilaian</span><b>★ ${angka(bulan[m])}</b></div>`).join('')}</div>` : ''}
         </div>`);
         const tombolWa = kartu.querySelector('.wa-tentor');
@@ -3259,7 +3259,16 @@
   async function waTentorNilai(tid){
     const wa = tentorWa(tid);
     if(wa){
-      const teks = `Assalamualaikum ${misNama(tentorName(tid))} 🙏\n\nAda masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
+      const nm = misNama(tentorName(tid));
+      const l = (nilaiSemua||[]).filter(n=>n.tentorId===tid);
+      const r = l.length ? l.reduce((s,n)=>s+n.bintang,0)/l.length : 0;
+      const rs = r.toFixed(1).replace('.',',');
+      let isi;
+      if(r>=4.5) isi = `Alhamdulillah, penilaian orang tua murid untuk ${nm} sangat bagus, rata-rata ★ ${rs} dari 5 🌟\n\nTerima kasih banyak atas dedikasi dan semangat mengajarnya. Tolong pertahankan ya, kami sangat bangga 🙏`;
+      else if(r>=4) isi = `Alhamdulillah, penilaian orang tua murid untuk ${nm} bagus, rata-rata ★ ${rs} dari 5 😊\n\nTerima kasih sudah mengajar dengan baik. Semoga bisa terus ditingkatkan ya 🙏`;
+      else if(r>3) isi = `Penilaian orang tua murid untuk ${nm} cukup baik, rata-rata ★ ${rs} dari 5.\n\nTerima kasih sudah mengajar. Masih ada ruang untuk ditingkatkan, semangat terus ya 💪`;
+      else isi = `Ada masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
+      const teks = `Assalamualaikum ${nm} 🙏\n\n${isi}`;
       window.open('https://wa.me/' + waNumber(wa) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
       return;
     }
