@@ -3273,7 +3273,7 @@
         .sort((x,y)=>String(y.bulan).localeCompare(String(x.bulan))).slice(0,5)
         .map(n=>{ const t = String(n.cerita).trim().replace(/\s+/g,' '); return '• ' + (t.length>300 ? t.slice(0,300)+'…' : t); });
       const blokCer = cer.length ? `\n\nBerikut cerita dan masukan dari orang tua murid:\n${cer.join('\n')}` : '';
-      const teks = `Assalamualaikum ${nm} 🙏\n\n${isi}${blokCer}${r>=4 ? '\n\nBangga punya tentor seperti Miss. Terima kasih sudah mengajar dengan sepenuh hati 🙏' : (r<=3 ? '\n\nBangga punya tentor seperti Miss. Terima kasih sudah mengajar dengan sepenuh hati. Semoga masukan ini jadi langkah untuk jadi lebih baik lagi😊' : '')}`;
+      const teks = `Assalamualaikum ${nm} 🙏\n\n${isi}${blokCer}${r>=4 ? '\n\nBangga punya tentor seperti Miss. Terima kasih sudah mengajar dengan sepenuh hati 🙏' : (r<=3 ? '\n\nBangga punya tentor seperti Miss. Terima kasih sudah mengajar dengan sepenuh hati. Semoga masukan ini jadi langkah untuk jadi lebih baik lagi😊' : '\n\nTerima kasih atas usahanya selama ini, Miss. Kami percaya bisa lebih baik lagi 🙏')}`;
       window.open('https://wa.me/' + waNumber(wa) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
       return;
     }
