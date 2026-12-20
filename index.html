@@ -3268,7 +3268,12 @@
       else if(r>=4) isi = `Alhamdulillah, penilaian orang tua murid untuk ${nm} bagus, rata-rata ★ ${rs} dari 5 😊\n\nTerima kasih sudah mengajar dengan baik. Semoga bisa terus ditingkatkan ya 🙏`;
       else if(r>3) isi = `Penilaian orang tua murid untuk ${nm} cukup baik, rata-rata ★ ${rs} dari 5.\n\nTerima kasih sudah mengajar. Masih ada ruang untuk ditingkatkan, semangat terus ya 💪`;
       else isi = `Ada masukan dari orang tua murid tentang les yang perlu kita perhatikan. Bisa kita bicarakan sebentar?\n\nTerima kasih 😊`;
-      const teks = `Assalamualaikum ${nm} 🙏\n\n${isi}`;
+      // Cerita/saran orang tua untuk tentor ini (tanpa nama/alamat orang tua), terbaru dulu.
+      const cer = l.filter(n=>n.cerita && String(n.cerita).trim())
+        .sort((x,y)=>String(y.bulan).localeCompare(String(x.bulan))).slice(0,5)
+        .map(n=>{ const t = String(n.cerita).trim().replace(/\s+/g,' '); return '• ' + (t.length>300 ? t.slice(0,300)+'…' : t); });
+      const blokCer = cer.length ? `\n\nBerikut cerita dan masukan dari orang tua murid:\n${cer.join('\n')}` : '';
+      const teks = `Assalamualaikum ${nm} 🙏\n\n${isi}${blokCer}`;
       window.open('https://wa.me/' + waNumber(wa) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
       return;
     }
